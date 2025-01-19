@@ -39,6 +39,7 @@
    npm run dev
    ```
    Visit: http://localhost:3000
+   Example path: http://localhost:3000/icecream
 
 ## Optional Nodejs Process Manager
 
