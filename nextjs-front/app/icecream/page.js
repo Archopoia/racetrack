@@ -1,3 +1,5 @@
+"use client";
+
 import styles from "./icecream.module.css";
 
 export default function Home() {
