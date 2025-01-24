@@ -25,13 +25,14 @@ function connected(err) {
 
 let sessions = `CREATE TABLE IF NOT EXISTS sessions (
     session_id INTEGER PRIMARY KEY,
-    session_status TEXT NOT NULL,
-    race_status TEXT NOT NULL,
+    session_status TEXT,
+    race_status TEXT,
     race_mode TEXT, 
-    session_start INTEGER,
-    session_end INTEGER,
-    race_start INTEGER,
-    race_end INTEGER,
+    session_start_time INTEGER,
+    session_end_time INTEGER,
+    race_start_time INTEGER,
+    race_end_time INTEGER,
+    race_duration INTEGER,
     remaining_time INTEGER,
     winner_driver_id INTEGER, 
     FOREIGN KEY (winner_driver_id) REFERENCES drivers(driver_id) ON DELETE SET NULL

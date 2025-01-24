@@ -85,6 +85,70 @@
   cursor: pointer;
   text-align: center;
   font-size: 20px;
+  transition: all 0.2s ease;
+}
+
+.timerBtnA {
+  border-color: red;
+  border-width: 3px;
+}
+
+.timerBtnI {
+  border-color: rgb(0, 198, 30);
+  border-width: 3px;
+}
+
+.disabledBtn {
+  border-color: rgb(199, 200, 200);
+  border-width: 2px;
+  background-color: rgb(234, 233, 233);
+  color: rgb(154, 156, 156);
+  pointer-events: none;
+}
+
+.modeBtn.disabledBtn {
+  border-color: rgb(199, 200, 200);
+  border-width: 2px;
+  background-color: rgb(234, 233, 233);
+  color: rgb(154, 156, 156);
+  pointer-events: none;
+}
+
+.modeBtn.safe {
+  background-color: rgb(123, 253, 123);
+}
+
+.modeBtn.hazard {
+  background-color: rgb(253, 229, 123);
+}
+
+.modeBtn.danger {
+  background-color: rgb(253, 123, 123);
+}
+
+.modeBtn.finish {
+  background: repeating-linear-gradient(
+    45deg,
+    /* Diagonal stripes */ rgb(192, 192, 192) 0,
+    /* Start black */ rgb(192, 192, 192) 10px,
+    /* Black stripe thickness */ white 10px,
+    /* Start white */ white 20px /* White stripe thickness */
+  );
+}
+
+.timerBtnI:hover {
+  background-color: #c1fcdc;
+  transform: scale(1.05);
+}
+
+.timerBtnA:hover {
+  background-color: #fcc1c1;
+  transform: scale(1.05);
+}
+
+.timerBtn:active {
+  background-color: #00ff73;
+  transform: scale(0.95);
 }
 
 .modeBtnContainer {
@@ -103,6 +167,16 @@
   cursor: pointer;
   text-align: center;
   font-size: 20px;
+  transition: all 0.2s ease;
+}
+
+.modeBtn:hover {
+  transform: scale(1.05);
+}
+
+.modeBtn:active {
+  background-color: #00ff73;
+  transform: scale(0.95);
 }
 
 .raceModes {
