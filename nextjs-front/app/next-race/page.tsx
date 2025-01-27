@@ -4,122 +4,255 @@ import { useEffect, useState } from 'react';
 import socket from '../lib/socket';
 
 /**
- * The NextRacePage displays the “next race” details for race drivers.
- * It listens to Socket.IO events:
- *  - 'announceNextRace' => sets the newly announced race session
- *  - 'raceSessionUpdated' => updates if there's a change in the session
- *  - 'nextRaceChange' => automatically switches to the subsequent race if the current race is started
+ * A pretty "Next Race" screen in pure CSS (no Tailwind, no modules).
+ * It displays the announced race, updates in real-time, and has a
+ * "Proceed to paddock" banner if the race ends.
+ * It also has a "Full Screen" button for large displays.
  */
-
 export default function NextRacePage() {
     const [nextRace, setNextRace] = useState<any>(null);
 
     useEffect(() => {
-        // Listen for an announced race
         socket.on('announceNextRace', (raceData) => {
-            console.log('[NextRace] Announce Next Race received:', raceData);
+            console.log('[NextRace] Announce Next Race:', raceData);
             setNextRace(raceData);
         });
 
-        // If the race is updated in real time (e.g., changed status, new driver, etc.)
         socket.on('raceSessionUpdated', (updatedSession) => {
-            // If the updated session is the one we're displaying, update it
             if (nextRace && updatedSession.id === nextRace.id) {
                 console.log('[NextRace] Race Session Updated:', updatedSession);
                 setNextRace(updatedSession);
             }
         });
 
-        // If the current race starts, the server might emit 'nextRaceChange' with the subsequent session
         socket.on('nextRaceChange', (subsequentSession) => {
-            console.log('[NextRace] Next Race Change received:', subsequentSession);
+            console.log('[NextRace] Next Race Change:', subsequentSession);
             setNextRace(subsequentSession);
         });
 
         return () => {
-            // Clean up socket listeners on unmount
             socket.off('announceNextRace');
             socket.off('raceSessionUpdated');
             socket.off('nextRaceChange');
         };
     }, [nextRace]);
 
-    // Full-screen handler for kiosk displays
     const goFullScreen = () => {
         if (document.documentElement.requestFullscreen) {
             document.documentElement.requestFullscreen();
         }
     };
 
-    // If no race has been announced or selected yet
     if (!nextRace) {
         return (
-            <div className="p-6 text-center">
-                <h1 className="text-2xl font-bold mb-4">Next Race</h1>
-                <p>No race has been announced yet.</p>
-                <button
-                    onClick={goFullScreen}
-                    className="mt-4 bg-gray-200 px-3 py-1 rounded"
-                >
+            <div className="nr-container">
+                <h1 className="nr-title">Next Race</h1>
+                <p className="nr-message">No race has been announced yet.</p>
+                <button className="nr-fullscreen-btn" onClick={goFullScreen}>
                     Enter Full Screen
                 </button>
+
+                <style jsx>{styles}</style>
             </div>
         );
     }
 
-    // Race ended if session_status is "finished", "ended", or any other convention you choose
+    // Consider the race ended if status is "finished", "ended", "danger", etc.
     const raceEnded =
         nextRace.session_status === 'finished' ||
         nextRace.session_status === 'ended' ||
-        nextRace.session_status === 'danger'; // e.g. after finishing, you set race mode to Danger
+        nextRace.session_status === 'danger';
 
     return (
-        <div className="p-6">
-            <button
-                onClick={goFullScreen}
-                className="float-right bg-gray-200 px-3 py-1 rounded"
-            >
+        <div className="nr-container">
+            <button className="nr-fullscreen-btn top-right" onClick={goFullScreen}>
                 Full Screen
             </button>
 
-            <h1 className="text-2xl font-bold mb-6">Next Race Session</h1>
+            <h1 className="nr-title">Next Race Session</h1>
 
             {raceEnded && (
-                <div className="p-3 mb-4 bg-yellow-100 border border-yellow-300 rounded-md">
-                    <h2 className="text-xl font-semibold mb-2">Race Ended</h2>
-                    <p className="mb-0">Please proceed to the paddock!</p>
+                <div className="nr-ended-banner">
+                    <h2>Race Ended</h2>
+                    <p>Please proceed to the paddock!</p>
                 </div>
             )}
 
-            <p className="mb-2">
-                <strong>Session ID:</strong> {nextRace.session_id}
-            </p>
-            <p className="mb-2">
-                <strong>Status:</strong> {nextRace.session_status}
-            </p>
-            <p className="mb-2">
-                <strong>Mode:</strong> {nextRace.race_mode}
-            </p>
-            <p className="mb-4">
-                <strong>Date:</strong>{' '}
-                {new Date(nextRace.date).toLocaleString('en-US', {
-                    dateStyle: 'short',
-                    timeStyle: 'short'
-                })}
-            </p>
+            <div className="nr-details">
+                <p>
+                    <strong>Session ID:</strong> {nextRace.session_id}
+                </p>
+                <p>
+                    <strong>Status:</strong> {nextRace.session_status}
+                </p>
+                <p>
+                    <strong>Mode:</strong> {nextRace.race_mode}
+                </p>
+                <p>
+                    <strong>Date:</strong>{' '}
+                    {new Date(nextRace.date).toLocaleString('en-US', {
+                        dateStyle: 'short',
+                        timeStyle: 'short',
+                    })}
+                </p>
+            </div>
 
-            <h2 className="text-xl font-semibold mb-2">Drivers:</h2>
-            <ul className="list-disc ml-6">
-                {nextRace.drivers?.length > 0 ? (
-                    nextRace.drivers.map((driver: any) => (
-                        <li key={driver.id} className="mb-1">
-                            Car #{driver.carNumber}: {driver.name}
-                        </li>
-                    ))
+            <div className="nr-drivers">
+                <h2>Drivers</h2>
+                {nextRace.drivers && nextRace.drivers.length > 0 ? (
+                    <ul>
+                        {nextRace.drivers.map((driver: any) => (
+                            <li key={driver.id}>
+                                <span className="carNumber">Car #{driver.carNumber}</span>
+                                <span className="driverName">{driver.name}</span>
+                            </li>
+                        ))}
+                    </ul>
                 ) : (
-                    <li>No drivers in this session</li>
+                    <p>No drivers in this session</p>
                 )}
-            </ul>
+            </div>
+
+            <style jsx>{styles}</style>
         </div>
     );
 }
+
+
+const styles = `
+.nr-container {
+  min-height: 100vh;
+  width: 100%;
+  background: linear-gradient(to bottom right, #e9f2f9, #fdfdfd);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  padding: 2rem;
+  box-sizing: border-box;
+  font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+  color: #333;
+}
+
+.nr-title {
+  margin-bottom: 1.5rem;
+  font-size: 2.5rem;
+  letter-spacing: 0.5px;
+  text-align: center;
+  color: #264653;
+}
+
+.nr-message {
+  margin-bottom: 2rem;
+  font-size: 1.2rem;
+}
+
+.nr-fullscreen-btn {
+  background-color: #2a9d8f;
+  color: #fff;
+  border: none;
+  outline: none;
+  padding: 0.75rem 1.25rem;
+  border-radius: 4px;
+  cursor: pointer;
+  font-size: 1rem;
+  margin-top: 1rem;
+  transition: background-color 0.2s;
+}
+
+.nr-fullscreen-btn:hover {
+  background-color: #27867c;
+}
+
+.top-right {
+  position: absolute;
+  top: 1rem;
+  right: 1rem;
+}
+
+/* Race ended banner */
+.nr-ended-banner {
+  background: #ffe5b5;
+  border: 1px solid #ffc658;
+  padding: 1rem 1.5rem;
+  border-radius: 6px;
+  margin-bottom: 1.5rem;
+  text-align: center;
+}
+
+.nr-ended-banner h2 {
+  margin: 0 0 0.5rem;
+  color: #b35b18;
+}
+
+.nr-ended-banner p {
+  margin: 0;
+  color: #833c0c;
+}
+
+/* Session details box */
+.nr-details {
+  background: #ffffffee;
+  backdrop-filter: blur(3px);
+  box-shadow: 0 2px 6px rgba(0,0,0,0.15);
+  border-radius: 6px;
+  padding: 1rem 1.5rem;
+  max-width: 500px;
+  margin-bottom: 1.5rem;
+  text-align: left;
+}
+
+.nr-details p {
+  margin: 0.5rem 0;
+  line-height: 1.3;
+}
+
+/* Drivers list */
+.nr-drivers {
+  background: #fafafa;
+  border: 1px solid #ddd;
+  padding: 1rem;
+  border-radius: 6px;
+  max-width: 500px;
+  width: 100%;
+  margin-bottom: 2rem;
+}
+
+.nr-drivers h2 {
+  margin-top: 0;
+  margin-bottom: 1rem;
+  font-size: 1.5rem;
+  color: #262f38;
+}
+
+.nr-drivers ul {
+  list-style-type: none;
+  margin: 0;
+  padding: 0;
+}
+
+.nr-drivers li {
+  display: flex;
+  align-items: center;
+  gap: 1rem;
+  padding: 0.5rem 0;
+  border-bottom: 1px solid #e3e3e3;
+}
+
+.nr-drivers li:last-child {
+  border-bottom: none;
+}
+
+.carNumber {
+  display: inline-block;
+  font-weight: 600;
+  color: #e76f51;
+}
+
+.driverName {
+  display: inline-block;
+  font-weight: 500;
+  color: #333;
+}
+`;
+

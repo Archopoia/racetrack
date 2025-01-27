@@ -37,29 +37,109 @@ export default function Login() {
     };
 
     return (
-        <div className="min-h-screen flex items-center justify-center bg-gray-50">
-            <div className="max-w-md w-full space-y-8 p-8 bg-white rounded-lg shadow">
-                <h2 className="text-center text-3xl font-extrabold text-gray-900">Login</h2>
-                {error && <p className="text-red-500 text-center">{error}</p>}
-                <form onSubmit={handleLogin} className="space-y-4">
-                    <div>
-                        <label className="block text-sm font-medium text-gray-700">Access Key</label>
+        <div className="login-container">
+            <div className="login-card">
+                <h2 className="login-title">Login</h2>
+                {error && <p className="login-error">{error}</p>}
+                <form onSubmit={handleLogin} className="login-form">
+                    <div className="form-group">
+                        <label>Access Key</label>
                         <input
                             type="text"
                             value={key}
                             onChange={(e) => setKey(e.target.value)}
-                            className="mt-1 block w-full rounded-md border-gray-300 shadow-sm focus:border-blue-500 focus:ring-blue-500"
                             required
                         />
                     </div>
-                    <button
-                        type="submit"
-                        className="w-full bg-blue-500 text-white py-2 rounded-md hover:bg-blue-600"
-                    >
+
+                    <button type="submit" className="login-button">
                         Login
                     </button>
                 </form>
             </div>
+
+
+            <style jsx>{`
+        .login-container {
+          min-height: 100vh;
+          width: 100%;
+          background: linear-gradient(135deg, #f7f8fa 0%, #e8ebf0 100%);
+          display: flex;
+          align-items: center;
+          justify-content: center;
+          font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+          color: #333;
+        }
+
+        .login-card {
+          background: #fff;
+          padding: 2rem;
+          border-radius: 6px;
+          box-shadow: 0 2px 8px rgba(0,0,0,0.15);
+          max-width: 400px;
+          width: 100%;
+        }
+
+        .login-title {
+          text-align: center;
+          font-size: 2rem;
+          margin-bottom: 1.5rem;
+          color: #2b2b2b;
+        }
+
+        .login-error {
+          text-align: center;
+          color: #b00020;
+          margin-bottom: 1rem;
+          font-weight: 500;
+        }
+
+        .login-form {
+          display: flex;
+          flex-direction: column;
+          gap: 1rem;
+        }
+
+        .form-group {
+          display: flex;
+          flex-direction: column;
+          gap: 0.5rem;
+        }
+
+        .form-group label {
+          font-size: 0.9rem;
+          color: #555;
+        }
+
+        .form-group input {
+          border: 1px solid #ccc;
+          border-radius: 4px;
+          padding: 0.75rem;
+          font-size: 1rem;
+          transition: border-color 0.2s;
+        }
+
+        .form-group input:focus {
+          outline: none;
+          border-color: #4a90e2;
+        }
+
+        .login-button {
+          background-color: #4a90e2;
+          color: #fff;
+          border: none;
+          outline: none;
+          padding: 0.75rem;
+          border-radius: 4px;
+          font-size: 1rem;
+          cursor: pointer;
+          transition: background-color 0.2s;
+        }
+
+        .login-button:hover {
+          background-color: #4481c2;
+        }
+      `}</style>
         </div>
     );
 }
