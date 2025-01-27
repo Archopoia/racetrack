@@ -19,7 +19,6 @@ export default function LeaderBoard() {
     return (
         <div>
             <h1>Leader Board</h1>
-            {/* Render lap times */}
             <ul>
                 {lapTimes.map((lap, index) => (
                     <li key={index}>{lap.driver_id}: {lap.lap_time}</li>

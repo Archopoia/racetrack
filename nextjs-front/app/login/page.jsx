@@ -4,62 +4,61 @@ import { useState } from 'react';
 import { useRouter } from 'next/navigation';
 
 export default function Login() {
-    const [key, setKey] = useState('');
-    const [error, setError] = useState('');
-    const router = useRouter();
+  const [key, setKey] = useState('');
+  const [error, setError] = useState('');
+  const router = useRouter();
 
-    const handleLogin = async (e: React.FormEvent) => {
-        e.preventDefault();
-        setError('');
+  const handleLogin = async (e) => {
+    e.preventDefault();
+    setError('');
 
-        try {
-            const res = await fetch(`${process.env.NEXT_PUBLIC_API_URL}/auth/receptionist`, {
-                method: 'POST',
-                headers: {
-                    'Content-Type': 'application/json',
-                },
-                body: JSON.stringify({ key }),
-                credentials: 'include', // Include cookies for authentication
-            });
+    try {
+      const res = await fetch(`${process.env.NEXT_PUBLIC_API_URL}/auth/receptionist`, {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+        },
+        body: JSON.stringify({ key }),
+        credentials: 'include',
+      });
 
-            if (!res.ok) {
-                const data = await res.json();
-                setError(data.message || 'Login failed');
-                return;
-            }
+      if (!res.ok) {
+        const data = await res.json();
+        setError(data.message || 'Login failed');
+        return;
+      }
 
-            // Redirect to the front desk after successful login
-            router.push('/admin/front-desk');
-        } catch (err) {
-            console.error('Login error:', err);
-            setError('An error occurred. Please try again.');
-        }
-    };
+      router.push('/admin/front-desk');
+    } catch (err) {
+      console.error('Login error:', err);
+      setError('An error occurred. Please try again.');
+    }
+  };
 
-    return (
-        <div className="login-container">
-            <div className="login-card">
-                <h2 className="login-title">Login</h2>
-                {error && <p className="login-error">{error}</p>}
-                <form onSubmit={handleLogin} className="login-form">
-                    <div className="form-group">
-                        <label>Access Key</label>
-                        <input
-                            type="text"
-                            value={key}
-                            onChange={(e) => setKey(e.target.value)}
-                            required
-                        />
-                    </div>
+  return (
+    <div className="login-container">
+      <div className="login-card">
+        <h2 className="login-title">Login</h2>
+        {error && <p className="login-error">{error}</p>}
+        <form onSubmit={handleLogin} className="login-form">
+          <div className="form-group">
+            <label>Access Key</label>
+            <input
+              type="text"
+              value={key}
+              onChange={(e) => setKey(e.target.value)}
+              required
+            />
+          </div>
 
-                    <button type="submit" className="login-button">
-                        Login
-                    </button>
-                </form>
-            </div>
+          <button type="submit" className="login-button">
+            Login
+          </button>
+        </form>
+      </div>
 
 
-            <style jsx>{`
+      <style jsx>{`
         .login-container {
           min-height: 100vh;
           width: 100%;
@@ -140,6 +139,6 @@ export default function Login() {
           background-color: #4481c2;
         }
       `}</style>
-        </div>
-    );
+    </div>
+  );
 }

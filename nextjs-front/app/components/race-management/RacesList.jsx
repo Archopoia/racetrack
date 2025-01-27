@@ -1,36 +1,20 @@
 'use client';
 
-import { useEffect, useState, useCallback, FormEvent, ChangeEvent } from 'react';
-import { useRaceStore } from '@/lib/socket';
+import { useEffect, useState, useCallback } from 'react';
+import { useRaceStore } from '../../lib/socket';
 import socket from '../../lib/socket';
-
-interface Driver {
-  driver_id: string;
-  driver_name: string;
-  driver_car: number;
-}
-
-interface RaceSession {
-  session_id: string;
-  session_status?: string;  // e.g. "upcoming", "started", "finished"
-  race_mode?: string;
-  session_start_time?: string;
-  drivers?: Driver[];
-}
 
 export default function RacesList() {
   const { upcomingRaces, setUpcomingRaces } = useRaceStore();
 
-  // Fetch sessions from server
   const fetchRaces = useCallback(async () => {
     try {
       const response = await fetch(`${process.env.NEXT_PUBLIC_API_URL}/api/race-sessions`);
       if (!response.ok) {
         throw new Error(`Network response was not ok: ${response.status}`);
       }
-      const data: RaceSession[] = await response.json();
+      const data = await response.json();
 
-      // Filter out races that are 'started' or 'finished' if you only want upcoming
       const filtered = data.filter(
         (race) => race.session_status !== 'started' && race.session_status !== 'finished'
       );
@@ -44,8 +28,7 @@ export default function RacesList() {
     fetchRaces();
   }, [fetchRaces]);
 
-  // Delete a race
-  const deleteRace = async (raceId: string) => {
+  const deleteRace = async (raceId) => {
     if (!confirm('Are you sure you want to delete this race?')) return;
     try {
       const response = await fetch(
@@ -63,24 +46,13 @@ export default function RacesList() {
     }
   };
 
-  // Announce the next race
-  const announceNextRace = (race: RaceSession) => {
+  const announceNextRace = (race) => {
     socket.emit('announceNextRace', race);
     alert('Next race announced!');
   };
 
-  // Format time
-  const formatTime = (dateStr?: string) => {
-    if (!dateStr) return '';
-    return new Date(dateStr).toLocaleTimeString('en-US', {
-      hour: '2-digit',
-      minute: '2-digit'
-    });
-  };
-
-  // Editing State
-  const [editingRaceId, setEditingRaceId] = useState<string | null>(null);
-  const [editFormData, setEditFormData] = useState<RaceSession>({
+  const [editingRaceId, setEditingRaceId] = useState(null);
+  const [editFormData, setEditFormData] = useState({
     session_id: '',
     session_status: '',
     race_mode: '',
@@ -88,8 +60,7 @@ export default function RacesList() {
     drivers: []
   });
 
-  // Start Editing
-  const startEditing = (race: RaceSession) => {
+  const startEditing = (race) => {
     if (race.session_status === 'started' || race.session_status === 'finished') {
       alert('Cannot edit this race once it has started or finished.');
       return;
@@ -104,21 +75,20 @@ export default function RacesList() {
     });
   };
 
-  // Handle text field changes
-  const handleFieldChange = (e: ChangeEvent<HTMLInputElement>) => {
+  const handleFieldChange = (e) => {
     const { name, value } = e.target;
     setEditFormData((prev) => ({ ...prev, [name]: value }));
   };
 
   // Driver editing
-  const removeDriver = (driverId: string) => {
+  const removeDriver = (driverId) => {
     setEditFormData((prev) => ({
       ...prev,
       drivers: prev.drivers?.filter((d) => d.driver_id !== driverId) || []
     }));
   };
 
-  const renameDriver = (driverId: string) => {
+  const renameDriver = (driverId) => {
     const newName = prompt('Enter new driver name:');
     if (!newName) return;
 
@@ -164,7 +134,7 @@ export default function RacesList() {
     }
 
     const newId = Math.random().toString(36).slice(2, 9);
-    const newDriver: Driver = {
+    const newDriver = {
       driver_id: newId,
       driver_name: newName.trim(),
       driver_car: car
@@ -176,7 +146,7 @@ export default function RacesList() {
     }));
   };
 
-  const reassignCar = (driverId: string) => {
+  const reassignCar = (driverId) => {
     const carStr = prompt('Enter new car number (1-8):') || '';
     const newCar = parseInt(carStr, 10);
     if (isNaN(newCar) || newCar < 1 || newCar > 8) {
@@ -204,8 +174,7 @@ export default function RacesList() {
     }));
   };
 
-  // Save the Edited Race
-  const saveEdit = async (e: FormEvent) => {
+  const saveEdit = async (e) => {
     e.preventDefault();
     if (!editingRaceId) return;
 
@@ -236,7 +205,6 @@ export default function RacesList() {
     }
   };
 
-  // Cancel editing
   const cancelEdit = () => {
     setEditingRaceId(null);
   };
@@ -255,12 +223,10 @@ export default function RacesList() {
             return (
               <div key={race.session_id} className="border rounded-lg p-4">
                 <div className="flex justify-between items-start mb-3">
-                  {/* Show the session_id so you can see the ID you typed */}
                   <h3 className="font-medium">
                     Race Session: {race.session_id || '(No ID)'}
                   </h3>
                   <div className="flex gap-2">
-                    {/* Only show Edit if not started/finished */}
                     {!isEditing && race.session_status !== 'started' && race.session_status !== 'finished' && (
                       <button
                         onClick={() => startEditing(race)}
@@ -286,7 +252,6 @@ export default function RacesList() {
 
                 {isEditing ? (
                   <form onSubmit={saveEdit} className="space-y-3">
-                    {/* Session Status */}
                     <div>
                       <label className="block text-sm font-medium text-gray-700">
                         Session Status:
@@ -298,7 +263,6 @@ export default function RacesList() {
                         className="mt-1 block w-full rounded border-gray-300"
                       />
                     </div>
-                    {/* Race Mode */}
                     <div>
                       <label className="block text-sm font-medium text-gray-700">
                         Race Mode:
@@ -310,7 +274,6 @@ export default function RacesList() {
                         className="mt-1 block w-full rounded border-gray-300"
                       />
                     </div>
-                    {/* Date/Time */}
                     <div>
                       <label className="block text-sm font-medium text-gray-700">
                         Date (ISO string):
@@ -322,7 +285,6 @@ export default function RacesList() {
                         className="mt-1 block w-full rounded border-gray-300"
                       />
                     </div>
-                    {/* Drivers */}
                     <div>
                       <h4 className="text-sm font-medium text-gray-700">Drivers:</h4>
                       {editFormData.drivers && editFormData.drivers.length > 0 ? (
@@ -369,7 +331,6 @@ export default function RacesList() {
                         Add Driver
                       </button>
                     </div>
-                    {/* Save/Cancel */}
                     <div className="flex gap-2 mt-3">
                       <button type="submit" className="bg-green-400 px-3 py-1 rounded">
                         Save
@@ -384,7 +345,6 @@ export default function RacesList() {
                     </div>
                   </form>
                 ) : (
-                  // Display (non-edit) mode
                   <div>
                     <p>
                       <strong>Status:</strong> {race.session_status}
@@ -396,20 +356,18 @@ export default function RacesList() {
                       <strong>Date:</strong>{' '}
                       {race.session_start_time
                         ? new Date(race.session_start_time).toLocaleString('en-US')
-                        : ''
-                      }
+                        : ''}
                     </p>
-
                     <h4 className="text-sm font-medium text-gray-700 mt-2">Drivers:</h4>
                     <ul className="grid grid-cols-2 gap-2">
                       {race.drivers && race.drivers.length > 0 ? (
-                        race.drivers.map((driver: Driver) => (
+                        race.drivers.map((driver) => (
                           <li key={driver.driver_id} className="text-sm text-gray-600">
                             Car #{driver.driver_car}: {driver.driver_name}
                           </li>
                         ))
                       ) : (
-                        <li key="no-driver">No drivers available</li>
+                        <li>No drivers available</li>
                       )}
                     </ul>
                   </div>

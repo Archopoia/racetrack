@@ -2,7 +2,6 @@
 
 import { useState } from 'react';
 import { useRouter } from 'next/navigation';
-import { AuthResponse } from '@/types/race';
 
 export default function LoginForm() {
   const [key, setKey] = useState('');
@@ -10,7 +9,7 @@ export default function LoginForm() {
   const [isLoading, setIsLoading] = useState(false);
   const router = useRouter();
 
-  const handleSubmit = async (e: React.FormEvent) => {
+  const handleSubmit = async (e) => {
     e.preventDefault();
     setIsLoading(true);
     setError('');
@@ -23,7 +22,7 @@ export default function LoginForm() {
         credentials: 'include'
       });
 
-      const data: AuthResponse = await res.json();
+      const data = await res.json();
 
       if (data.success) {
         router.push('/admin/front-desk');

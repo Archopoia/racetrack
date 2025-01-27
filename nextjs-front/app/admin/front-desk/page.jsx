@@ -43,10 +43,6 @@ export default function FrontDesk() {
     <div className="fd-container">
       <h1 className="fd-title">Race Management</h1>
 
-      {/*
-        We place your two main components in a grid container
-        so they appear side-by-side on wide screens but stack on small ones.
-      */}
       <div className="fd-grid">
         <div className="fd-card">
           <AddRaceSession />
@@ -62,7 +58,6 @@ export default function FrontDesk() {
   );
 }
 
-
 const pageStyles = `
 .fd-container {
   min-height: 100vh;
@@ -77,7 +72,6 @@ const pageStyles = `
   color: #333;
 }
 
-/* Title at the top */
 .fd-title {
   margin-bottom: 2.5rem;
   font-size: 2.5rem;
@@ -87,14 +81,11 @@ const pageStyles = `
   font-weight: 600;
 }
 
-
 .fd-grid {
   display: grid;
   grid-gap: 2rem;
   width: 100%;
   max-width: 1100px;
-
-
   grid-template-columns: 1fr;
 }
 
@@ -112,7 +103,6 @@ const pageStyles = `
   transition: box-shadow 0.2s, transform 0.2s;
 }
 
-/* Hover effect to give a sense of interactivity */
 .fd-card:hover {
   transform: translateY(-2px);
   box-shadow: 0 4px 14px rgba(0,0,0,0.15);
@@ -133,7 +123,4 @@ const pageStyles = `
 .fd-card button:hover {
   background-color: #3a73b5;
 }
-
-
-
 `;

@@ -2,21 +2,11 @@
 
 import { io } from 'socket.io-client';
 import { create } from 'zustand';
-import type { RaceSession } from '@/types/race';
 
-const socket = io('http://localhost:3002'); // Adjust the URL as needed
+const socket = io('http://localhost:3002'); // Adjust the URL if needed
 
-interface RaceStore {
-  currentRace: RaceSession | null;
-  upcomingRaces: RaceSession[];
-  setCurrentRace: (race: RaceSession | null) => void;
-  setUpcomingRaces: (races: RaceSession[]) => void;
-  addRace: (race: RaceSession) => void;
-  updateRace: (race: RaceSession) => void;
-  fetchRaces: () => Promise<void>;
-}
-
-export const useRaceStore = create<RaceStore>((set) => ({
+// We no longer have a RaceStore interface. We'll just keep plain JS usage.
+export const useRaceStore = create((set) => ({
   currentRace: null,
   upcomingRaces: [],
   setCurrentRace: (race) => set({ currentRace: race }),
@@ -41,11 +31,11 @@ export const useRaceStore = create<RaceStore>((set) => ({
 }));
 
 socket.on('connect', () => {
-    console.log('Connected to server');
+  console.log('Connected to server');
 });
 
 socket.on('disconnect', (reason) => {
-    console.log('Disconnected from server:', reason);
+  console.log('Disconnected from server:', reason);
 });
 
 export default socket;
