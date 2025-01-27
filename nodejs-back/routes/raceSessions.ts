@@ -12,10 +12,9 @@ export const setSocketIO = (socketIO: Server) => {
     io = socketIO;
 };
 
-
 // POST endpoint to create a race session
 router.post('/', (req, res) => {
-    console.log('Received request body:', req.body); // Log the request body
+    console.log('Received request body:', req.body);
     const { session_id, session_status, race_mode, date, drivers } = req.body;
 
     // Validate input
@@ -25,15 +24,14 @@ router.post('/', (req, res) => {
 
     // Create a new race session with a genuine unique 'id'
     const newSession = {
-        id: uuidv4(),             // <-- Use a real unique ID
+        id: uuidv4(),
         session_id,
         session_status,
         race_mode,
         date,
-        drivers: drivers || []    // in case drivers array is passed
+        drivers: drivers || []
     };
 
-    // Save to in-memory data structure
     sessions.push(newSession);
 
     // Emit an event to notify connected clients
@@ -41,70 +39,70 @@ router.post('/', (req, res) => {
         io.emit('raceSessionCreated', newSession);
     }
 
-    // Respond with the created session
     res.status(201).json(newSession);
 });
 
 // GET endpoint to fetch all race sessions
 router.get('/', (req, res) => {
-    res.json(sessions); // Return the entire sessions array
+    res.json(sessions); // Return the entire sessions array; front end can filter if needed
 });
 
 // DELETE endpoint to remove a specific race session
 router.delete('/:id', (req, res) => {
-    // This param name (`:id`) must match what you're using in the frontend
     const { id } = req.params;
-
-    // Find the race session in memory
     const index = sessions.findIndex((session) => session.id === id);
     if (index === -1) {
         return res.status(404).json({ message: 'Session not found' });
     }
 
-    // Remove it
     sessions.splice(index, 1);
-
     if (io) {
         io.emit('raceSessionDeleted', id);
     }
 
-    // Return success
     return res.status(200).json({ message: 'Session deleted' });
 });
 
+// PUT endpoint to update a session
 router.put('/:id', (req, res) => {
     const { id } = req.params;
-    // request body might contain partial or full data
     const { session_status, race_mode, date, drivers } = req.body;
 
-    // Find the existing session in memory
     const sessionIndex = sessions.findIndex((s) => s.id === id);
     if (sessionIndex === -1) {
         return res.status(404).json({ message: 'Session not found' });
     }
 
-    // Update the existing session with any fields provided
     const existingSession = sessions[sessionIndex];
 
     if (session_status !== undefined) existingSession.session_status = session_status;
     if (race_mode !== undefined) existingSession.race_mode = race_mode;
     if (date !== undefined) existingSession.date = date;
 
-    // If you want to replace drivers entirely in one go:
     if (Array.isArray(drivers)) {
         existingSession.drivers = drivers;
     }
 
-    // Save back to the array
     sessions[sessionIndex] = existingSession;
 
-    // Optionally emit a socket event if you want to broadcast changes
+    // 1) Broadcast the update
     if (io) {
         io.emit('raceSessionUpdated', existingSession);
     }
 
+    // 2) If the session_status is changed to 'started', find the subsequent session
+    if (session_status === 'started' && io) {
+        const nextIndex = sessionIndex + 1;
+        if (nextIndex < sessions.length) {
+            const nextSession = sessions[nextIndex];
+            if (nextSession) {
+                // Emit an event instructing next-race page to switch
+                io.emit('nextRaceChange', nextSession);
+            }
+        }
+    }
+
     return res.status(200).json(existingSession);
 });
-
 
 export default router;

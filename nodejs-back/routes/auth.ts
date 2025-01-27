@@ -30,7 +30,7 @@ router.get('/check', authMiddleware, (req, res) => {
 router.post('/login', (req, res) => {
   const { username, password } = req.body;
 
-  // Validate user credentials (this is just a placeholder)
+  // Validate user credentials
   if (username === 'your_username' && password === 'your_password') {
     const token = jwt.sign({ role: 'user' }, process.env.JWT_SECRET!, { expiresIn: '1h' });
 
