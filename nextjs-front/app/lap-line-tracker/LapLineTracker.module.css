@@ -1,0 +1,23 @@
+.buttons {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: center;
+    gap: 1rem;
+  }
+  
+  .carButton {
+    width: 200px;
+    height: 120px;
+    font-size: 2rem;
+    background-color: #32973f;
+    color: white;
+    border: none;
+    border-radius: 5px;
+    cursor: pointer;
+    transition: background-color 0.3s ease;
+  }
+  
+  .carButton:disabled {
+    background-color: gray;
+    cursor: not-allowed;
+  }
