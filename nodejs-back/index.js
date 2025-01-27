@@ -89,6 +89,25 @@ DB.all(
 io.on("connection", (socket) => {
   console.log("✔️ Socket user successfully connected");
 
+  socket.on("getDriversData", ({ sessionId }) => {
+    // Query: Get drivers data for the session
+    const driversQuery = `SELECT * FROM drivers WHERE session_id = ?`;
+
+    DB.all(driversQuery, [sessionId], (driversErr, driversRows) => {
+      if (driversErr) {
+        console.error("Error fetching drivers data:", driversErr);
+        socket.emit("driversData", {
+          error: "Failed to fetch drivers data",
+        });
+        return;
+      }
+
+      socket.emit("driversData", {
+        drivers: driversRows,
+      });
+    });
+  });
+
   socket.on("getSessionData", ({ sessionId }) => {
     const query = `SELECT session_status, race_status, race_mode, session_start_time, session_end_time, race_start_time, race_end_time, race_duration, remaining_time, winner_driver_id FROM sessions WHERE session_id = ?`;
 
@@ -98,7 +117,6 @@ io.on("connection", (socket) => {
         return;
       }
 
-      console.log("Query Result Row:", row);
       if (row) {
         socket.emit("sessionData", {
           sessionStatus: row.session_status,
@@ -195,7 +213,7 @@ io.on("connection", (socket) => {
     const raceEndTime = Date.now();
 
     DB.run(
-      `UPDATE sessions SET race_status = ?, race_end = ? WHERE session_id = ?`,
+      `UPDATE sessions SET race_status = ?, race_end_time = ? WHERE session_id = ?`,
       ["inactive", raceEndTime, sessionId],
       (err) => {
         if (!err) {
@@ -388,8 +406,7 @@ app.get("/api/drivers", (req, res) => {
       rows.forEach((row) => {
         data.drivers.push({
           driver_id: row.driver_id,
-          driver_first_name: row.driver_first_name,
-          driver_last_name: row.driver_last_name,
+          driver_name: row.driver_name,
           driver_car: row.driver_car,
           in_pit: row.in_pit,
           total_laps: row.total_laps,
@@ -408,21 +425,19 @@ app.post("/api/drivers", (req, res) => {
   res.set("content-type", "application/json");
   const sql = `
     INSERT INTO drivers (
-      driver_first_name, 
-      driver_last_name, 
+      driver_name, 
       driver_car, 
       in_pit, 
       total_laps, 
       fastest_lap_id, 
       session_id
-    ) VALUES (?, ?, ?, ?, ?, ?, ?)`;
+    ) VALUES (?, ?, ?, ?, ?, ?)`;
 
   try {
     DB.run(
       sql,
       [
-        req.body.driver_first_name,
-        req.body.driver_last_name,
+        req.body.driver_name,
         req.body.driver_car,
         req.body.in_pit,
         req.body.total_laps,
@@ -508,8 +523,8 @@ app.get("/api/laps", (req, res) => {
         data.laps.push({
           lap_id: row.lap_id,
           lap_number: row.lap_number,
-          lap_start: row.lap_start,
-          lap_end: row.lap_end,
+          lap_start_time: row.lap_start_time,
+          lap_end_time: row.lap_end_time,
           lap_time: row.lap_time,
           driver_id: row.driver_id,
           session_id: row.session_id,
@@ -527,8 +542,8 @@ app.post("/api/laps", (req, res) => {
   const sql = `
     INSERT INTO laps (
       lap_number, 
-      lap_start, 
-      lap_end, 
+      lap_start_time, 
+      lap_end_time, 
       driver_id, 
       session_id
     ) VALUES (?, ?, ?, ?, ?)`;
@@ -538,8 +553,8 @@ app.post("/api/laps", (req, res) => {
       sql,
       [
         req.body.lap_number,
-        req.body.lap_start,
-        req.body.lap_end,
+        req.body.lap_start_time,
+        req.body.lap_end_time,
         req.body.driver_id,
         req.body.session_id,
       ],

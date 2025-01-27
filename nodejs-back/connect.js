@@ -40,8 +40,7 @@ let sessions = `CREATE TABLE IF NOT EXISTS sessions (
 
 let drivers = `CREATE TABLE IF NOT EXISTS drivers (
     driver_id INTEGER PRIMARY KEY,
-    driver_first_name TEXT NOT NULL,
-    driver_last_name TEXT NOT NULL,
+    driver_name TEXT NOT NULL,
     driver_car INTEGER NOT NULL, 
     in_pit INTEGER,
     total_laps INTEGER,
@@ -54,14 +53,56 @@ let drivers = `CREATE TABLE IF NOT EXISTS drivers (
 let laps = `CREATE TABLE IF NOT EXISTS laps (
     lap_id INTEGER PRIMARY KEY,
     lap_number INTEGER,
-    lap_start INTEGER,
-    lap_end INTEGER,
-    lap_time AS (lap_end - lap_start) STORED,
+    lap_start_time INTEGER,
+    lap_end_time INTEGER,
+    lap_time AS (lap_end_time - lap_start_time) STORED,
     driver_id INTEGER NOT NULL,
     session_id INTEGER NOT NULL,
     FOREIGN KEY (driver_id) REFERENCES drivers(driver_id) ON DELETE CASCADE,
     FOREIGN KEY (session_id) REFERENCES sessions(session_id) ON DELETE CASCADE
 )`;
+
+let incrementTotalLaps = `
+  CREATE TRIGGER IF NOT EXISTS increment_total_laps
+  AFTER INSERT ON laps
+  FOR EACH ROW
+  WHEN NEW.session_id IS NOT NULL AND NEW.driver_id IS NOT NULL
+  BEGIN
+    UPDATE drivers
+    SET total_laps = total_laps + 1
+    WHERE driver_id = NEW.driver_id AND session_id = NEW.session_id;
+  END;
+`;
+
+let decrementTotalLaps = `
+  CREATE TRIGGER IF NOT EXISTS decrement_total_laps
+  AFTER DELETE ON laps
+  FOR EACH ROW
+  WHEN OLD.session_id IS NOT NULL AND OLD.driver_id IS NOT NULL
+  BEGIN
+    UPDATE drivers
+    SET total_laps = total_laps - 1
+    WHERE driver_id = OLD.driver_id AND session_id = OLD.session_id;
+  END;
+`;
+
+let updateFastestLap = `
+  CREATE TRIGGER IF NOT EXISTS update_fastest_lap
+  AFTER INSERT OR UPDATE ON laps
+  FOR EACH ROW
+  WHEN NEW.session_id IS NOT NULL AND NEW.driver_id IS NOT NULL
+  BEGIN
+    UPDATE drivers
+    SET fastest_lap_id = (
+      SELECT lap_id
+      FROM laps
+      WHERE driver_id = NEW.driver_id AND session_id = NEW.session_id
+      ORDER BY lap_time ASC
+      LIMIT 1
+    )
+    WHERE driver_id = NEW.driver_id AND session_id = NEW.session_id;
+  END;
+`;
 
 DB.run(sessions, [], (err) => {
   if (err) {
@@ -85,6 +126,36 @@ DB.run(laps, [], (err) => {
     return;
   }
   console.log("Created 'laps' table");
+});
+
+DB.run(incrementTotalLaps, [], (err) => {
+  if (err) {
+    console.error(
+      `Error creating trigger 'increment_total_laps': ${err.message}`
+    );
+  } else {
+    console.log("Created trigger 'increment_total_laps'");
+  }
+});
+
+DB.run(decrementTotalLaps, [], (err) => {
+  if (err) {
+    console.error(
+      `Error creating trigger 'decrement_total_laps': ${err.message}`
+    );
+  } else {
+    console.log("Created trigger 'decrement_total_laps'");
+  }
+});
+
+DB.run(updateFastestLap, [], (err) => {
+  if (err) {
+    console.error(
+      `Error creating trigger 'update_fastest_lap': ${err.message}`
+    );
+  } else {
+    console.log("Created trigger 'update_fastest_lap'");
+  }
 });
 
 export { DB };

@@ -17,7 +17,11 @@ export default function Home() {
   const [raceDuration, setRaceDuration] = useState("loading...");
   const [remainingTime, setRemainingTime] = useState("loading...");
   const [winnerDriverId, setWinnerDriverId] = useState("loading...");
+  const [sessionData, setSessionData] = useState({});
+  const [driversData, setDriversData] = useState([]);
+  const [lapsData, setLapsData] = useState([]);
   let capitalRaceMode = "";
+  let drivers = driversData.map((names) => names);
 
   // Convert raceMode to capital letter for status section
   if (raceMode) {
@@ -56,6 +60,7 @@ export default function Home() {
   // Start and end race
   const handleRaceToggle = () => {
     if (raceStatus === "active") {
+      console.log("Ending race NOW");
       socket.emit("endRace", { sessionId: 1 });
     } else {
       socket.emit("startRace", { sessionId: 1 });
@@ -74,6 +79,23 @@ export default function Home() {
   const handleChangeRaceMode = (raceMode) => {
     socket.emit("changeRaceMode", { sessionId: 1, raceMode });
   };
+
+  // Get drivers data
+  useEffect(() => {
+    socket.emit("getDriversData", { sessionId: 1 });
+
+    socket.on("driversData", (data) => {
+      if (data.error) {
+        console.error("Error fetching data:", data.error);
+      } else {
+        setDriversData(data.drivers);
+      }
+    });
+
+    return () => {
+      socket.off("driversData");
+    };
+  }, []);
 
   // Get all session data
   useEffect(() => {
@@ -129,17 +151,21 @@ export default function Home() {
     };
   }, []);
 
-  console.log("-----------------------------------------------------");
-  console.log("1. sessionStatus: " + sessionStatus);
-  console.log("2. raceStatus: " + raceStatus);
-  console.log("3. raceMode: " + raceMode);
-  console.log("4. sessionStartTime: " + sessionStartTime);
-  console.log("5. sessionEndTime: " + sessionEndTime);
-  console.log("6. raceStartTime: " + raceStartTime);
-  console.log("7. raceEndTime: " + raceEndTime);
-  console.log("8. raceDuration: " + raceDuration);
-  console.log("9. remainingTime: " + remainingTime);
-  console.log("10. winnerDriverId: " + winnerDriverId);
+  // console.log("-----------------------------------------------------");
+  // console.log("1. sessionStatus: " + sessionStatus);
+  // console.log("2. raceStatus: " + raceStatus);
+  // console.log("3. raceMode: " + raceMode);
+  // console.log("4. sessionStartTime: " + sessionStartTime);
+  // console.log("5. sessionEndTime: " + sessionEndTime);
+  // console.log("6. raceStartTime: " + raceStartTime);
+  // console.log("7. raceEndTime: " + raceEndTime);
+  // console.log("8. raceDuration: " + raceDuration);
+  // console.log("9. remainingTime: " + remainingTime);
+  // console.log("10. winnerDriverId: " + winnerDriverId);
+
+  // driversData.forEach((driver) => {
+  //   console.log(driver.driver_last_name);
+  // });
 
   return (
     <div className={styles.bodyWrapper}>
@@ -263,7 +289,30 @@ export default function Home() {
       </div>
       <div className={styles.currentRace}>
         <p className={styles.h2}>CURRENT RACE</p>
-        <div className={styles.raceData}>Race Data</div>
+        <div className={styles.raceData}>
+          <table className={styles.raceTable}>
+            <thead>
+              <tr>
+                <th>Name</th>
+                <th>Car</th>
+                <th>Pit</th>
+                <th>Laps</th>
+                <th>Fastest</th>
+              </tr>
+            </thead>
+            {drivers.map((driver, index) => (
+              <tbody key={index}>
+                <tr>
+                  <td>{driver.driver_name}</td>
+                  <td>{driver.driver_car}</td>
+                  <td>{driver.in_pit === 1 ? "Yes" : "No"}</td>
+                  <td>{driver.total_laps}</td>
+                  <td>{driver.fastest_lap_id}</td>
+                </tr>
+              </tbody>
+            ))}
+          </table>
+        </div>
       </div>
     </div>
   );
