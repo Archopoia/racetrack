@@ -16,7 +16,7 @@ router.get('/', async (req, res) => {
 // POST route for creating a new race (protected by auth)
 router.post('/', authMiddleware, async (req, res) => {
   const newRace = {
-    id: Math.random().toString(36).substr(2, 9),
+    session_id: Math.random().toString(36).substr(2, 9),
     ...req.body,
     createdAt: new Date()
   };

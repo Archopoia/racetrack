@@ -26,7 +26,7 @@ export const useRaceStore = create<RaceStore>((set) => ({
   })),
   updateRace: (race) => set((state) => ({
     upcomingRaces: state.upcomingRaces.map(r =>
-      r.id === race.id ? race : r
+      r.session_id === race.session_id ? race : r
     )
   })),
   fetchRaces: async () => {

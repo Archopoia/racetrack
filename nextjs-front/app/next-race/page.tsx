@@ -102,9 +102,9 @@ export default function NextRacePage() {
                 {nextRace.drivers && nextRace.drivers.length > 0 ? (
                     <ul>
                         {nextRace.drivers.map((driver: any) => (
-                            <li key={driver.id}>
-                                <span className="carNumber">Car #{driver.carNumber}</span>
-                                <span className="driverName">{driver.name}</span>
+                            <li key={driver.driver_id}>
+                                <span className="driver_car">Car #{driver.driver_car}</span>
+                                <span className="driver_name">{driver.driver_name}</span>
                             </li>
                         ))}
                     </ul>
@@ -243,13 +243,13 @@ const styles = `
   border-bottom: none;
 }
 
-.carNumber {
+.driver_car {
   display: inline-block;
   font-weight: 600;
   color: #e76f51;
 }
 
-.driverName {
+.driver_name {
   display: inline-block;
   font-weight: 500;
   color: #333;

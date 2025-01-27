@@ -2,72 +2,92 @@
 
 import { useState } from 'react';
 import socket, { useRaceStore } from '../../lib/socket';
-import type { Driver } from '../../types/race';
+
+interface Driver {
+  driver_id: string;
+  driver_name: string;
+  driver_car: number;
+}
 
 export default function AddRaceSession() {
   const [drivers, setDrivers] = useState<Driver[]>([]);
   const [driverName, setDriverName] = useState('');
-  const addRace = useRaceStore(state => state.addRace);
 
+  // For the new session, we store session_id, session_status, race_mode
   const [sessionData, setSessionData] = useState({
     session_id: '',
     session_status: '',
-    race_mode: '',
+    race_mode: ''
   });
 
-  // Instead of purely auto-assigning, let's prompt the user for a car number:
-  const addDriver = () => {
-    if (!driverName.trim()) return;
+  const addRace = useRaceStore((state) => state.addRace);
 
-    // Check for duplicate driver name
-    if (drivers.some(d => d.name.toLowerCase() === driverName.toLowerCase())) {
-      alert('Driver name must be unique');
+  /**
+   * Adds a driver to the local "drivers" array
+   * using a prompt for the car number.
+   */
+  const addDriver = () => {
+    if (!driverName.trim()) {
+      alert('Driver name cannot be empty');
       return;
     }
 
     // Prompt for a car number
-    const enteredCarNumber = prompt('Enter a car number (1-8)') || '';
-    const carNum = parseInt(enteredCarNumber, 10);
-    if (isNaN(carNum) || carNum < 1 || carNum > 8) {
+    const carStr = prompt('Enter a car number (1-8)');
+    if (!carStr) return; // user pressed cancel
+
+    const parsedCar = parseInt(carStr, 10);
+    if (isNaN(parsedCar) || parsedCar < 1 || parsedCar > 8) {
       alert('Please enter a valid car number between 1 and 8');
       return;
     }
 
-    // Check if that car number is already assigned
-    if (drivers.some(d => d.carNumber === carNum)) {
-      alert(`Car #${carNum} is already assigned. Please pick a different number.`);
+    // Check for duplicate driver names
+    const lowerName = driverName.trim().toLowerCase();
+    if (drivers.some((d) => d.driver_name.toLowerCase() === lowerName)) {
+      alert('Driver name must be unique');
       return;
     }
 
-    // Create a new driver object
+    // Check if that car number is already taken
+    if (drivers.some((d) => d.driver_car === parsedCar)) {
+      alert(`Car #${parsedCar} is already assigned.`);
+      return;
+    }
+
     const newDriver: Driver = {
-      id: Math.random().toString(36).substr(2, 9),
-      name: driverName.trim(),
-      carNumber: carNum
+      driver_id: Math.random().toString(36).substr(2, 9),
+      driver_name: driverName.trim(),
+      driver_car: parsedCar
     };
 
     setDrivers([...drivers, newDriver]);
     setDriverName('');
   };
 
-  const handleCreateRaceSession = async (event: React.FormEvent) => {
-    event.preventDefault(); // Prevent the default form submission
+  /**
+   * Creates a new race session, sending the required fields:
+   * session_id, session_status, race_mode, session_start_time, drivers.
+   */
+  const handleCreateRaceSession = async (e: React.FormEvent) => {
+    e.preventDefault();
 
-    const currentDate = new Date().toISOString(); // Get the current date in ISO format
+    // The server checks 'session_start_time' as "date/time"
+    const currentTime = new Date().toISOString();
 
-    const sessionDataWithDate = {
-      ...sessionData,
-      date: currentDate, // Add the date property
-      drivers: drivers // Include drivers in the session data
+    const body = {
+      session_id: sessionData.session_id,
+      session_status: sessionData.session_status,
+      race_mode: sessionData.race_mode,
+      session_start_time: currentTime, // The server needs this field
+      drivers
     };
 
     try {
       const res = await fetch('http://localhost:3002/api/race-sessions', {
         method: 'POST',
-        body: JSON.stringify(sessionDataWithDate),
-        headers: {
-          'Content-Type': 'application/json',
-        },
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(body)
       });
 
       if (!res.ok) {
@@ -75,106 +95,81 @@ export default function AddRaceSession() {
       }
 
       const newRace = await res.json();
+      // Add to local store
       addRace(newRace);
+      // Broadcast a socket event if needed
       socket.emit('race:created', newRace);
+
+      // Reset form
       setSessionData({ session_id: '', session_status: '', race_mode: '' });
-      setDrivers([]); // Clear drivers after session creation
-    } catch (err: any) {
+      setDrivers([]);
+    } catch (err) {
       console.error('Failed to create race:', err);
-      alert(err.message); // Show the error message to the user
+      alert((err as Error).message);
     }
   };
 
   return (
-    <div className="bg-white p-6 rounded-lg shadow">
-      <h2 className="text-xl font-semibold mb-4">Create New Race Session</h2>
-      <form onSubmit={handleCreateRaceSession} className="space-y-4">
+    <div style={{ background: 'white', padding: '1rem', borderRadius: 4 }}>
+      <h2>Create New Race Session</h2>
+
+      <form onSubmit={handleCreateRaceSession}>
+        {/* Driver Input */}
         <div>
-          <label className="block text-sm font-medium text-gray-700">
+          <label>Driver Name:&nbsp;</label>
+          <input
+            value={driverName}
+            onChange={(e) => setDriverName(e.target.value)}
+          />
+          <button type="button" onClick={addDriver}>
             Add Driver
-          </label>
-          <div className="mt-1 flex gap-2">
-            <input
-              type="text"
-              value={driverName}
-              onChange={(e) => setDriverName(e.target.value)}
-              className="flex-1 rounded-md border-gray-300 shadow-sm focus:border-blue-500 focus:ring-blue-500"
-              maxLength={50}
-              placeholder="Enter driver name"
-            />
-            <button
-              type="button"
-              onClick={addDriver}
-              disabled={!driverName.trim()}
-              className="px-4 py-2 bg-blue-500 text-white rounded-md hover:bg-blue-600 disabled:opacity-50"
-            >
-              Add Driver
-            </button>
-          </div>
+          </button>
         </div>
 
-        <div>
-          <h3 className="font-medium text-gray-700">Drivers ({drivers.length}/8):</h3>
-          <ul className="mt-2 divide-y divide-gray-200">
-            {drivers.map(driver => (
-              <li key={driver.id} className="py-2 flex justify-between items-center">
-                <span>{driver.name} (Car #{driver.carNumber})</span>
-                <button
-                  type="button"
-                  onClick={() => setDrivers(drivers.filter(d => d.id !== driver.id))}
-                  className="text-red-500 hover:text-red-700"
-                >
-                  Remove
-                </button>
-              </li>
-            ))}
-          </ul>
-        </div>
+        {/* Drivers List */}
+        <ul>
+          {drivers.map((d) => (
+            <li key={d.driver_id}>
+              {d.driver_name} (Car #{d.driver_car})
+            </li>
+          ))}
+        </ul>
 
+        {/* Session ID */}
         <div>
-          <label className="block text-sm font-medium text-gray-700">
-            Session ID
-          </label>
+          <label>Session ID:&nbsp;</label>
           <input
-            type="text"
             value={sessionData.session_id}
-            onChange={(e) => setSessionData({ ...sessionData, session_id: e.target.value })}
-            className="mt-1 block w-full rounded-md border-gray-300 shadow-sm focus:border-blue-500 focus:ring-blue-500"
-            placeholder="A short identifier"
+            onChange={(e) =>
+              setSessionData({ ...sessionData, session_id: e.target.value })
+            }
           />
         </div>
 
+        {/* Session Status */}
         <div>
-          <label className="block text-sm font-medium text-gray-700">
-            Session Status
-          </label>
+          <label>Session Status:&nbsp;</label>
           <input
-            type="text"
             value={sessionData.session_status}
-            onChange={(e) => setSessionData({ ...sessionData, session_status: e.target.value })}
-            className="mt-1 block w-full rounded-md border-gray-300 shadow-sm focus:border-blue-500 focus:ring-blue-500"
-            placeholder="e.g. 'upcoming'"
+            onChange={(e) =>
+              setSessionData({ ...sessionData, session_status: e.target.value })
+            }
           />
         </div>
 
+        {/* Race Mode */}
         <div>
-          <label className="block text-sm font-medium text-gray-700">
-            Race Mode
-          </label>
+          <label>Race Mode:&nbsp;</label>
           <input
-            type="text"
             value={sessionData.race_mode}
-            onChange={(e) => setSessionData({ ...sessionData, race_mode: e.target.value })}
-            className="mt-1 block w-full rounded-md border-gray-300 shadow-sm focus:border-blue-500 focus:ring-blue-500"
-            placeholder="e.g. 'practice', 'qualifying'"
+            onChange={(e) =>
+              setSessionData({ ...sessionData, race_mode: e.target.value })
+            }
           />
         </div>
 
-        <button
-          type="submit"
-          disabled={drivers.length === 0}
-          className="w-full bg-green-500 text-white py-2 px-4 rounded-md hover:bg-green-600 disabled:opacity-50"
-        >
+        {/* Submit */}
+        <button type="submit" disabled={drivers.length === 0}>
           Create Race Session
         </button>
       </form>
