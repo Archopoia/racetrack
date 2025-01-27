@@ -1,16 +1,15 @@
-// routes/raceSessions.ts
-import express from 'express';
-import { sessions } from '../data'; // Import your in-memory data structure
-import { Server } from 'socket.io'; // Import Socket.IO
-import { v4 as uuidv4 } from 'uuid'; // <-- for generating unique IDs
+const express = require('express');
+const { sessions } = require('../data');
+const { Server } = require('socket.io');
+const { v4: uuidv4 } = require('uuid'); // unique IDs
 
 const router = express.Router();
-let io: Server | undefined; // or let io: any if you're not using TypeScript
+let io; // We'll store the Socket.IO instance here
 
-// Function to set the Socket.IO instance
-export const setSocketIO = (socketIO: Server) => {
+// Expose a function to set the Socket.IO instance
+function setSocketIO(socketIO) {
     io = socketIO;
-};
+}
 
 // POST endpoint to create a race session
 router.post('/', (req, res) => {
@@ -22,7 +21,7 @@ router.post('/', (req, res) => {
         return res.status(400).json({ message: 'Invalid input' });
     }
 
-    // Create a new race session with a genuine unique 'id'
+    // Create a new race session with a unique 'id'
     const newSession = {
         id: uuidv4(),
         session_id,
@@ -34,28 +33,29 @@ router.post('/', (req, res) => {
 
     sessions.push(newSession);
 
-    // Emit an event to notify connected clients
+    // Emit event if socket exists
     if (io) {
         io.emit('raceSessionCreated', newSession);
     }
 
-    res.status(201).json(newSession);
+    return res.status(201).json(newSession);
 });
 
-// GET endpoint to fetch all race sessions
+// GET endpoint: returns entire sessions array
 router.get('/', (req, res) => {
-    res.json(sessions); // Return the entire sessions array; front end can filter if needed
+    return res.json(sessions);
 });
 
-// DELETE endpoint to remove a specific race session
+// DELETE endpoint
 router.delete('/:id', (req, res) => {
     const { id } = req.params;
-    const index = sessions.findIndex((session) => session.id === id);
+    const index = sessions.findIndex(session => session.id === id);
     if (index === -1) {
         return res.status(404).json({ message: 'Session not found' });
     }
 
     sessions.splice(index, 1);
+
     if (io) {
         io.emit('raceSessionDeleted', id);
     }
@@ -68,13 +68,12 @@ router.put('/:id', (req, res) => {
     const { id } = req.params;
     const { session_status, race_mode, date, drivers } = req.body;
 
-    const sessionIndex = sessions.findIndex((s) => s.id === id);
+    const sessionIndex = sessions.findIndex(s => s.id === id);
     if (sessionIndex === -1) {
         return res.status(404).json({ message: 'Session not found' });
     }
 
     const existingSession = sessions[sessionIndex];
-
     if (session_status !== undefined) existingSession.session_status = session_status;
     if (race_mode !== undefined) existingSession.race_mode = race_mode;
     if (date !== undefined) existingSession.date = date;
@@ -85,18 +84,17 @@ router.put('/:id', (req, res) => {
 
     sessions[sessionIndex] = existingSession;
 
-    // 1) Broadcast the update
+    // Broadcast the updated session
     if (io) {
         io.emit('raceSessionUpdated', existingSession);
     }
 
-    // 2) If the session_status is changed to 'started', find the subsequent session
+    // If the session changed to 'started', broadcast next session
     if (session_status === 'started' && io) {
         const nextIndex = sessionIndex + 1;
         if (nextIndex < sessions.length) {
             const nextSession = sessions[nextIndex];
             if (nextSession) {
-                // Emit an event instructing next-race page to switch
                 io.emit('nextRaceChange', nextSession);
             }
         }
@@ -105,4 +103,7 @@ router.put('/:id', (req, res) => {
     return res.status(200).json(existingSession);
 });
 
-export default router;
+module.exports = {
+    router,
+    setSocketIO
+};
