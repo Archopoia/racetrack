@@ -36,6 +36,34 @@
   width: 500px;
 }
 
+.sessionButtons {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  width: 100%;
+}
+
+.sessionBtn {
+  margin-left: 20px;
+  background-color: rgb(255, 255, 255);
+  border: solid black 2px;
+  border-radius: 5px;
+  font-size: 10px;
+  padding: 3px 6px;
+  font-weight: 500;
+}
+
+.sessionBtn:hover {
+  transform: scale(1.05);
+  background-color: #f0f0f0;
+  transition: transform 0.2s ease, background-color 0.2s ease;
+}
+
+.sessionBtn:active {
+  transform: scale(0.95);
+  background-color: #e0e0e0;
+}
+
 .statusList {
   margin-top: 10px;
   padding: 15px;

@@ -19,7 +19,9 @@ export default function Home() {
   const [winnerDriverId, setWinnerDriverId] = useState("loading...");
   const [sessionData, setSessionData] = useState({});
   const [driversData, setDriversData] = useState([]);
-  const [lapsData, setLapsData] = useState([]);
+  const [allSessionIds, setAllSessionIds] = useState([]);
+  const [sessionId, setSessionId] = useState();
+
   let capitalRaceMode = "";
   let drivers = driversData.map((names) => names);
 
@@ -60,46 +62,29 @@ export default function Home() {
   // Start and end race
   const handleRaceToggle = () => {
     if (raceStatus === "active") {
-      console.log("Ending race NOW");
-      socket.emit("endRace", { sessionId: 1 });
+      console.log("Ending race NOW for sessionId " + sessionId);
+      socket.emit("endRace", { sessionId });
     } else {
-      socket.emit("startRace", { sessionId: 1 });
+      socket.emit("startRace", { sessionId });
     }
   };
 
   // End session
   const handleEndSession = () => {
     if (sessionStatus === "active") {
-      socket.emit("endSession", { sessionId: 1 });
+      socket.emit("endSession", { sessionId });
       setSessionStatus("inactive");
     }
   };
 
   // Change race mode
   const handleChangeRaceMode = (raceMode) => {
-    socket.emit("changeRaceMode", { sessionId: 1, raceMode });
+    socket.emit("changeRaceMode", { sessionId, raceMode });
   };
 
-  // Get drivers data
+  // Fetch inital session and drivers data on page load
   useEffect(() => {
-    socket.emit("getDriversData", { sessionId: 1 });
-
-    socket.on("driversData", (data) => {
-      if (data.error) {
-        console.error("Error fetching data:", data.error);
-      } else {
-        setDriversData(data.drivers);
-      }
-    });
-
-    return () => {
-      socket.off("driversData");
-    };
-  }, []);
-
-  // Get all session data
-  useEffect(() => {
-    socket.emit("getSessionData", { sessionId: 1 });
+    socket.emit("getSessionData", { sessionId });
 
     socket.on("sessionData", (data) => {
       if (data) {
@@ -112,7 +97,10 @@ export default function Home() {
         setRaceEndTime(data.raceEndTime);
         setRaceDuration(data.raceDuration);
         setRemainingTime(data.remainingTime);
-        setWinnerDriverId(data.winnerDriverId);
+        // Drivers
+        setDriversData(data.drivers);
+        // Session IDs
+        // TODO
       } else {
         console.error("No session data found");
       }
@@ -120,6 +108,26 @@ export default function Home() {
 
     return () => {
       socket.off("sessionData");
+    };
+  }, [sessionId]);
+
+  // Get all session ids
+  useEffect(() => {
+    socket.emit("getAllSessionIds");
+
+    const update = (data) => {
+      if (data) {
+        setAllSessionIds(data.allSessionIds);
+        console.log("first ID: " + allSessionIds[0]);
+      } else {
+        console.error("No session ids found");
+      }
+    };
+
+    socket.on("updateSessionIds", update);
+
+    return () => {
+      socket.off("updateSessionIds", update);
     };
   }, []);
 
@@ -151,17 +159,45 @@ export default function Home() {
     };
   }, []);
 
-  // console.log("-----------------------------------------------------");
-  // console.log("1. sessionStatus: " + sessionStatus);
-  // console.log("2. raceStatus: " + raceStatus);
-  // console.log("3. raceMode: " + raceMode);
-  // console.log("4. sessionStartTime: " + sessionStartTime);
-  // console.log("5. sessionEndTime: " + sessionEndTime);
-  // console.log("6. raceStartTime: " + raceStartTime);
-  // console.log("7. raceEndTime: " + raceEndTime);
-  // console.log("8. raceDuration: " + raceDuration);
-  // console.log("9. remainingTime: " + remainingTime);
-  // console.log("10. winnerDriverId: " + winnerDriverId);
+  // Listen for drivers data updates
+  useEffect(() => {
+    socket.on("driversDataUpdate", (updates) => {
+      if (updates.driversData !== undefined)
+        console.log("🔄 Updated driversData:", updates.drivers);
+      setDriversData(updates.drivers);
+    });
+
+    return () => {
+      socket.off("driversDataUpdate");
+    };
+  }, []);
+
+  // Update active sessionId to smallest
+  useEffect(() => {
+    if (allSessionIds.length > 0) {
+      setSessionId(
+        Math.min(...allSessionIds.map((session) => session.session_id))
+      );
+    }
+  }, [allSessionIds]);
+
+  // TEST
+  useEffect(() => {
+    console.log("Smallest sessionId: " + sessionId);
+    console.log("allSessionIds.length: " + allSessionIds.length);
+  }, [sessionId]);
+
+  console.log("-----------------------------------------------------");
+  console.log("1. sessionStatus: " + sessionStatus);
+  console.log("2. raceStatus: " + raceStatus);
+  console.log("3. raceMode: " + raceMode);
+  console.log("4. sessionStartTime: " + sessionStartTime);
+  console.log("5. sessionEndTime: " + sessionEndTime);
+  console.log("6. raceStartTime: " + raceStartTime);
+  console.log("7. raceEndTime: " + raceEndTime);
+  console.log("8. raceDuration: " + raceDuration);
+  console.log("9. remainingTime: " + remainingTime);
+  console.log("10. winnerDriverId: " + winnerDriverId);
 
   // driversData.forEach((driver) => {
   //   console.log(driver.driver_last_name);
@@ -171,26 +207,52 @@ export default function Home() {
     <div className={styles.bodyWrapper}>
       <h1 className={styles.h1}>race-control</h1>
       <div className={styles.sessionStatus}>
-        <p className={styles.h2}>SESSION STATUS</p>
+        <div className={styles.sessionButtons}>
+          <p className={styles.h2}>SESSION STATUS</p>
+          <div>
+            <button
+              onClick={() => setSessionId(sessionId - 1)}
+              className={`${styles.sessionBtn} ${
+                sessionId === allSessionIds[0]?.session_id
+                  ? styles.disabledBtn
+                  : ""
+              }`}
+            >
+              PREV SESSION
+            </button>
+            <button
+              onClick={() => setSessionId(sessionId + 1)}
+              className={`${styles.sessionBtn} ${
+                sessionId ===
+                allSessionIds[allSessionIds.length - 1]?.session_id
+                  ? styles.disabledBtn
+                  : ""
+              }`}
+            >
+              NEXT SESSION
+            </button>
+          </div>
+        </div>
         <div className={styles.statusList}>
+          <p className={styles.p}>Session id: {sessionId}</p>
           <p className={styles.p}>
-            Session:{" "}
+            Session status:{" "}
             {sessionEndTime !== null
               ? "Ended"
               : sessionStatus === "active"
               ? "Ready"
-              : "Not Ready"}
+              : "Not ready"}
           </p>
           <p className={styles.p}>
-            Race:{" "}
+            Race status:{" "}
             {raceEndTime !== null
               ? "Ended"
               : raceStatus === null
-              ? "Not Started"
+              ? "Not started"
               : "Started"}
           </p>
           <p className={styles.p}>
-            Mode: {raceMode === null ? "Safe" : capitalRaceMode}
+            Race mode: {raceMode === null ? "Safe" : capitalRaceMode}
           </p>
         </div>
       </div>
@@ -238,7 +300,9 @@ export default function Home() {
           <button
             onClick={() => handleChangeRaceMode("safe")}
             className={`${styles.modeBtn} ${
-              raceStatus === null || raceStatus === "inactive"
+              raceStatus === null ||
+              raceStatus === "inactive" ||
+              raceMode === "finish"
                 ? styles.disabledBtn
                 : raceMode === "safe"
                 ? styles.safe
@@ -264,7 +328,9 @@ export default function Home() {
           <button
             onClick={() => handleChangeRaceMode("hazard")}
             className={`${styles.modeBtn} ${
-              raceStatus === null || raceStatus === "inactive"
+              raceStatus === null ||
+              raceStatus === "inactive" ||
+              raceMode === "finish"
                 ? styles.disabledBtn
                 : raceMode === "hazard"
                 ? styles.hazard
@@ -276,7 +342,9 @@ export default function Home() {
           <button
             onClick={() => handleChangeRaceMode("danger")}
             className={`${styles.modeBtn} ${
-              raceStatus === null || raceStatus === "inactive"
+              raceStatus === null ||
+              raceStatus === "inactive" ||
+              raceMode === "finish"
                 ? styles.disabledBtn
                 : raceMode === "danger"
                 ? styles.danger

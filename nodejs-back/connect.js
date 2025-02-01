@@ -62,47 +62,47 @@ let laps = `CREATE TABLE IF NOT EXISTS laps (
     FOREIGN KEY (session_id) REFERENCES sessions(session_id) ON DELETE CASCADE
 )`;
 
-let incrementTotalLaps = `
-  CREATE TRIGGER IF NOT EXISTS increment_total_laps
-  AFTER INSERT ON laps
-  FOR EACH ROW
-  WHEN NEW.session_id IS NOT NULL AND NEW.driver_id IS NOT NULL
-  BEGIN
-    UPDATE drivers
-    SET total_laps = total_laps + 1
-    WHERE driver_id = NEW.driver_id AND session_id = NEW.session_id;
-  END;
-`;
+// let incrementTotalLaps = `
+//   CREATE TRIGGER IF NOT EXISTS increment_total_laps
+//   AFTER INSERT ON laps
+//   FOR EACH ROW
+//   WHEN NEW.session_id IS NOT NULL AND NEW.driver_id IS NOT NULL
+//   BEGIN
+//     UPDATE drivers
+//     SET total_laps = total_laps + 1
+//     WHERE driver_id = NEW.driver_id AND session_id = NEW.session_id;
+//   END;
+// `;
 
-let decrementTotalLaps = `
-  CREATE TRIGGER IF NOT EXISTS decrement_total_laps
-  AFTER DELETE ON laps
-  FOR EACH ROW
-  WHEN OLD.session_id IS NOT NULL AND OLD.driver_id IS NOT NULL
-  BEGIN
-    UPDATE drivers
-    SET total_laps = total_laps - 1
-    WHERE driver_id = OLD.driver_id AND session_id = OLD.session_id;
-  END;
-`;
+// let decrementTotalLaps = `
+//   CREATE TRIGGER IF NOT EXISTS decrement_total_laps
+//   AFTER DELETE ON laps
+//   FOR EACH ROW
+//   WHEN OLD.session_id IS NOT NULL AND OLD.driver_id IS NOT NULL
+//   BEGIN
+//     UPDATE drivers
+//     SET total_laps = total_laps - 1
+//     WHERE driver_id = OLD.driver_id AND session_id = OLD.session_id;
+//   END;
+// `;
 
-let updateFastestLap = `
-  CREATE TRIGGER IF NOT EXISTS update_fastest_lap
-  AFTER INSERT OR UPDATE ON laps
-  FOR EACH ROW
-  WHEN NEW.session_id IS NOT NULL AND NEW.driver_id IS NOT NULL
-  BEGIN
-    UPDATE drivers
-    SET fastest_lap_id = (
-      SELECT lap_id
-      FROM laps
-      WHERE driver_id = NEW.driver_id AND session_id = NEW.session_id
-      ORDER BY lap_time ASC
-      LIMIT 1
-    )
-    WHERE driver_id = NEW.driver_id AND session_id = NEW.session_id;
-  END;
-`;
+// let updateFastestLap = `
+//   CREATE TRIGGER IF NOT EXISTS update_fastest_lap
+//   AFTER INSERT OR UPDATE ON laps
+//   FOR EACH ROW
+//   WHEN NEW.session_id IS NOT NULL AND NEW.driver_id IS NOT NULL
+//   BEGIN
+//     UPDATE drivers
+//     SET fastest_lap_id = (
+//       SELECT lap_id
+//       FROM laps
+//       WHERE driver_id = NEW.driver_id AND session_id = NEW.session_id
+//       ORDER BY lap_time ASC
+//       LIMIT 1
+//     )
+//     WHERE driver_id = NEW.driver_id AND session_id = NEW.session_id;
+//   END;
+// `;
 
 DB.run(sessions, [], (err) => {
   if (err) {
@@ -128,34 +128,34 @@ DB.run(laps, [], (err) => {
   console.log("Created 'laps' table");
 });
 
-DB.run(incrementTotalLaps, [], (err) => {
-  if (err) {
-    console.error(
-      `Error creating trigger 'increment_total_laps': ${err.message}`
-    );
-  } else {
-    console.log("Created trigger 'increment_total_laps'");
-  }
-});
+// DB.run(incrementTotalLaps, [], (err) => {
+//   if (err) {
+//     console.error(
+//       `Error creating trigger 'increment_total_laps': ${err.message}`
+//     );
+//   } else {
+//     console.log("Created trigger 'increment_total_laps'");
+//   }
+// });
 
-DB.run(decrementTotalLaps, [], (err) => {
-  if (err) {
-    console.error(
-      `Error creating trigger 'decrement_total_laps': ${err.message}`
-    );
-  } else {
-    console.log("Created trigger 'decrement_total_laps'");
-  }
-});
+// DB.run(decrementTotalLaps, [], (err) => {
+//   if (err) {
+//     console.error(
+//       `Error creating trigger 'decrement_total_laps': ${err.message}`
+//     );
+//   } else {
+//     console.log("Created trigger 'decrement_total_laps'");
+//   }
+// });
 
-DB.run(updateFastestLap, [], (err) => {
-  if (err) {
-    console.error(
-      `Error creating trigger 'update_fastest_lap': ${err.message}`
-    );
-  } else {
-    console.log("Created trigger 'update_fastest_lap'");
-  }
-});
+// DB.run(updateFastestLap, [], (err) => {
+//   if (err) {
+//     console.error(
+//       `Error creating trigger 'update_fastest_lap': ${err.message}`
+//     );
+//   } else {
+//     console.log("Created trigger 'update_fastest_lap'");
+//   }
+// });
 
 export { DB };
