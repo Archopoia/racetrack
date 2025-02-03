@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from "react";
 import { socket } from "../../socket";
+import { useRouter } from "next/navigation";
 import styles from "./race-control.module.css";
 
 export default function Home() {
@@ -21,9 +22,60 @@ export default function Home() {
   const [driversData, setDriversData] = useState([]);
   const [allSessionIds, setAllSessionIds] = useState([]);
   const [sessionId, setSessionId] = useState();
-
+  const router = useRouter();
   let capitalRaceMode = "";
   let drivers = driversData.map((names) => names);
+
+  // Get authentication token from cookies
+  const getToken = () => {
+    const localToken = localStorage.getItem("token");
+    if (localToken) return localToken;
+
+    const cookieToken = document.cookie
+      .split("; ")
+      .find((row) => row.startsWith("token="))
+      ?.split("=")[1];
+
+    return cookieToken || null;
+  };
+
+  // Ensure auth before connecting to the socket
+  useEffect(() => {
+    const token = getToken();
+    console.log("Retrieved token:", token);
+
+    if (!token) {
+      console.warn("No token found, redirecting to login.");
+      router.push("/login");
+      return;
+    }
+
+    let payload;
+    try {
+      payload = JSON.parse(atob(token.split(".")[1])); // Decode JWT payload
+      if (!payload) throw new Error("Invalid token structure");
+    } catch (err) {
+      console.warn("Invalid token, redirecting to login.");
+      router.push("/login");
+      return;
+    }
+    console.log("User authenticated:", payload.role);
+
+    if (payload.exp * 1000 < Date.now()) {
+      console.warn("Token expired, redirecting to login.");
+      router.push("/login");
+      return;
+    }
+
+    socket.auth = { token };
+    if (!socket.connected) {
+      socket.connect();
+    }
+
+    return () => {
+      socket.disconnect();
+    };
+  }, []);
 
   // Convert raceMode to capital letter for status section
   if (raceMode) {
@@ -31,33 +83,33 @@ export default function Home() {
   }
 
   // Socket connection
-  useEffect(() => {
-    if (socket.connected) {
-      onConnect();
-    }
+  // useEffect(() => {
+  //   if (socket.connected) {
+  //     onConnect();
+  //   }
 
-    function onConnect() {
-      setIsConnected(true);
-      setTransport(socket.io.engine.transport.name);
+  //   function onConnect() {
+  //     setIsConnected(true);
+  //     setTransport(socket.io.engine.transport.name);
 
-      socket.io.engine.on("upgrade", (transport) => {
-        setTransport(transport.name);
-      });
-    }
+  //     socket.io.engine.on("upgrade", (transport) => {
+  //       setTransport(transport.name);
+  //     });
+  //   }
 
-    function onDisconnect() {
-      setIsConnected(false);
-      setTransport("N/A");
-    }
+  //   function onDisconnect() {
+  //     setIsConnected(false);
+  //     setTransport("N/A");
+  //   }
 
-    socket.on("connect", onConnect);
-    socket.on("disconnect", onDisconnect);
+  //   socket.on("connect", onConnect);
+  //   socket.on("disconnect", onDisconnect);
 
-    return () => {
-      socket.off("connect", onConnect);
-      socket.off("disconnect", onDisconnect);
-    };
-  }, []);
+  //   return () => {
+  //     socket.off("connect", onConnect);
+  //     socket.off("disconnect", onDisconnect);
+  //   };
+  // }, []);
 
   // Start and end race
   const handleRaceToggle = () => {
@@ -187,17 +239,17 @@ export default function Home() {
     console.log("allSessionIds.length: " + allSessionIds.length);
   }, [sessionId]);
 
-  console.log("-----------------------------------------------------");
-  console.log("1. sessionStatus: " + sessionStatus);
-  console.log("2. raceStatus: " + raceStatus);
-  console.log("3. raceMode: " + raceMode);
-  console.log("4. sessionStartTime: " + sessionStartTime);
-  console.log("5. sessionEndTime: " + sessionEndTime);
-  console.log("6. raceStartTime: " + raceStartTime);
-  console.log("7. raceEndTime: " + raceEndTime);
-  console.log("8. raceDuration: " + raceDuration);
-  console.log("9. remainingTime: " + remainingTime);
-  console.log("10. winnerDriverId: " + winnerDriverId);
+  // console.log("-----------------------------------------------------");
+  // console.log("1. sessionStatus: " + sessionStatus);
+  // console.log("2. raceStatus: " + raceStatus);
+  // console.log("3. raceMode: " + raceMode);
+  // console.log("4. sessionStartTime: " + sessionStartTime);
+  // console.log("5. sessionEndTime: " + sessionEndTime);
+  // console.log("6. raceStartTime: " + raceStartTime);
+  // console.log("7. raceEndTime: " + raceEndTime);
+  // console.log("8. raceDuration: " + raceDuration);
+  // console.log("9. remainingTime: " + remainingTime);
+  // console.log("10. winnerDriverId: " + winnerDriverId);
 
   // driversData.forEach((driver) => {
   //   console.log(driver.driver_last_name);
@@ -205,7 +257,20 @@ export default function Home() {
 
   return (
     <div className={styles.bodyWrapper}>
-      <h1 className={styles.h1}>race-control</h1>
+      <div className={styles.head}>
+        <h1 className={styles.h1}>race-control</h1>
+        <button
+          className={styles.logout}
+          onClick={() => {
+            document.cookie = "token=; path=/; max-age=0;";
+            localStorage.removeItem("token");
+            socket.disconnect();
+            router.push("/login");
+          }}
+        >
+          LOG OUT
+        </button>
+      </div>
       <div className={styles.sessionStatus}>
         <div className={styles.sessionButtons}>
           <p className={styles.h2}>SESSION STATUS</p>

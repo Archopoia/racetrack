@@ -3,6 +3,10 @@ import express from "express";
 import { createServer } from "http";
 import { Server } from "socket.io";
 import { DB } from "./connect.js";
+import cookieParser from "cookie-parser";
+import authRoutes from "./routes/auth.js";
+import jwt from "jsonwebtoken";
+import cors from "cors";
 
 dotenv.config();
 
@@ -10,15 +14,25 @@ const app = express();
 const httpServer = createServer(app);
 const io = new Server(httpServer, {
   cors: {
-    origin: "*",
+    origin: process.env.FRONTEND_URL,
     methods: ["GET", "POST", "PUT", "PATCH", "DELETE", "OPTIONS"],
     allowedHeaders: ["Content-Type", "Authorization"],
     credentials: true,
   },
 });
 const PORT = process.env.PORT || 3001;
-app.use(express.json()); // Convert json string to js object
 let timer;
+
+// The order below is important
+app.use(
+  cors({
+    origin: process.env.FRONTEND_URL,
+    credentials: true,
+  })
+);
+app.use(express.json()); // Convert json string to js object
+app.use(cookieParser());
+app.use("/auth", authRoutes);
 
 // Restore race timer after Nodejs restart
 DB.all(
@@ -88,6 +102,10 @@ DB.all(
 
 // Start the timer
 function startTimer(sessionId, raceStartTime, raceDuration) {
+  if (timer) {
+    clearInterval(timer);
+  }
+
   timer = setInterval(() => {
     const elapsedTime = Math.floor((Date.now() - raceStartTime) / 1000);
     const remainingTime = Math.max(raceDuration - elapsedTime, 0);
@@ -122,6 +140,31 @@ function startTimer(sessionId, raceStartTime, raceDuration) {
 
   return timer;
 }
+
+// Auth check for socket
+io.use((socket, next) => {
+  const token =
+    socket.handshake.auth?.token ||
+    (socket.handshake.headers.cookie &&
+      socket.handshake.headers.cookie.split("token=")[1]);
+
+  if (!token) {
+    console.log("No token provided, rejecting WebSocket connection.");
+    next(new Error("Authentication error"));
+    return socket.disconnect();
+  }
+
+  jwt.verify(token, process.env.JWT_SECRET, (err, decoded) => {
+    if (err) {
+      console.log("Invalid token, rejecting WebSocket connection.");
+      next(new Error("Invalid token"));
+      return socket.disconnect();
+    }
+    socket.user = decoded;
+    console.log(`✔️ WebSocket user authenticated: ${decoded.role}`);
+    next();
+  });
+});
 
 // Socket.IO setup
 io.on("connection", (socket) => {
