@@ -38,6 +38,7 @@ let sessions = `CREATE TABLE IF NOT EXISTS sessions (
     FOREIGN KEY (winner_driver_id) REFERENCES drivers(driver_id) ON DELETE SET NULL
 )`;
 
+
 let drivers = `CREATE TABLE IF NOT EXISTS drivers (
     driver_id INTEGER PRIMARY KEY,
     driver_name TEXT NOT NULL,
@@ -49,6 +50,7 @@ let drivers = `CREATE TABLE IF NOT EXISTS drivers (
     FOREIGN KEY (fastest_lap_id) REFERENCES laps(lap_id) ON DELETE SET NULL,
     FOREIGN KEY (session_id) REFERENCES sessions(session_id) ON DELETE CASCADE
 )`;
+
 
 let laps = `CREATE TABLE IF NOT EXISTS laps (
     lap_id INTEGER PRIMARY KEY,

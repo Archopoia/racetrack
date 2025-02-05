@@ -6,7 +6,11 @@ import { DB } from "./connect.js";
 import cookieParser from "cookie-parser";
 import authRoutes from "./routes/auth.js";
 import jwt from "jsonwebtoken";
+
 import cors from "cors";
+
+import { setLapTracker } from "./routes/lap-tracker.js";
+import { setLeaderboard } from "./routes/leaderboard.js";
 
 dotenv.config();
 
@@ -417,6 +421,9 @@ httpServer.listen(PORT, () => {
 app.get("/", (req, res) => {
   res.status(200).send("Yay, Nodejs server is online!");
 });
+
+
+// API Routes
 
 // Sessions
 app.get("/api/sessions", (req, res) => {
