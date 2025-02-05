@@ -24,43 +24,46 @@ function connected(err) {
 }
 
 let sessions = `CREATE TABLE IF NOT EXISTS sessions (
-    session_id INTEGER PRIMARY KEY,
-    session_status TEXT NOT NULL,
-    race_status TEXT NOT NULL,
-    race_mode TEXT, 
-    session_start INTEGER,
-    session_end INTEGER,
-    race_start INTEGER,
-    race_end INTEGER,
-    remaining_time INTEGER,
-    winner_driver_id INTEGER, 
-    FOREIGN KEY (winner_driver_id) REFERENCES drivers(driver_id) ON DELETE SET NULL
+  session_id INTEGER PRIMARY KEY,
+  session_status TEXT,
+  race_status TEXT,
+  race_mode TEXT, 
+  session_start_time INTEGER,
+  session_end_time INTEGER,
+  race_start_time INTEGER,
+  race_end_time INTEGER,
+  race_duration INTEGER,
+  remaining_time INTEGER,
+  winner_driver_id INTEGER, 
+  FOREIGN KEY (winner_driver_id) REFERENCES drivers(driver_id) ON DELETE SET NULL
 )`;
+
 
 let drivers = `CREATE TABLE IF NOT EXISTS drivers (
-    driver_id INTEGER PRIMARY KEY,
-    driver_first_name TEXT NOT NULL,
-    driver_last_name TEXT NOT NULL,
-    driver_car INTEGER NOT NULL, 
-    in_pit INTEGER,
-    total_laps INTEGER,
-    fastest_lap_id INTEGER,
-    session_id INTEGER NOT NULL,
-    FOREIGN KEY (fastest_lap_id) REFERENCES laps(lap_id) ON DELETE SET NULL,
-    FOREIGN KEY (session_id) REFERENCES sessions(session_id) ON DELETE CASCADE
+  driver_id INTEGER PRIMARY KEY,
+  driver_name TEXT NOT NULL,
+  driver_car INTEGER NOT NULL, 
+  in_pit INTEGER,
+  total_laps INTEGER,
+  fastest_lap_id INTEGER,
+  session_id INTEGER NOT NULL,
+  FOREIGN KEY (fastest_lap_id) REFERENCES laps(lap_id) ON DELETE SET NULL,
+  FOREIGN KEY (session_id) REFERENCES sessions(session_id) ON DELETE CASCADE
 )`;
 
+
 let laps = `CREATE TABLE IF NOT EXISTS laps (
-    lap_id INTEGER PRIMARY KEY,
-    lap_number INTEGER,
-    lap_start INTEGER,
-    lap_end INTEGER,
-    lap_time AS (lap_end - lap_start) STORED,
-    driver_id INTEGER NOT NULL,
-    session_id INTEGER NOT NULL,
-    FOREIGN KEY (driver_id) REFERENCES drivers(driver_id) ON DELETE CASCADE,
-    FOREIGN KEY (session_id) REFERENCES sessions(session_id) ON DELETE CASCADE
+  lap_id INTEGER PRIMARY KEY,
+  lap_number INTEGER,
+  lap_start_time INTEGER,
+  lap_end_time INTEGER,
+  lap_time AS (lap_end_time - lap_start_time) STORED,
+  driver_id INTEGER NOT NULL,
+  session_id INTEGER NOT NULL,
+  FOREIGN KEY (driver_id) REFERENCES drivers(driver_id) ON DELETE CASCADE,
+  FOREIGN KEY (session_id) REFERENCES sessions(session_id) ON DELETE CASCADE
 )`;
+
 
 DB.run(sessions, [], (err) => {
   if (err) {

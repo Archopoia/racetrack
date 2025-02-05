@@ -1,23 +1,101 @@
-.buttons {
-    display: flex;
-    flex-wrap: wrap;
-    justify-content: center;
-    gap: 1rem;
+.bodyWrapper {
+  font-family: Arial, sans-serif;
+  text-align: center;
+  background-color: white;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  width: 100%;
+  height: 100%;
+}
+
+/* Container for buttons */
+.carButtonsContainer {
+  display: grid;
+
+  gap: 16px;
+  width: 90%;
+  max-width: 400px;
+  margin-top: 20px;
+}
+
+/* Car buttons */
+.carButton {
+  background-color: #ffcc00d2; /* Bright yellow for visibility */
+  color: black;
+  font-size: 2rem; /* Large text for easy reading */
+  font-weight: bold;
+  padding: 20px;
+  border: none;
+  border-radius: 10px;
+  cursor: pointer;
+  transition: transform 0.1s ease, background-color 0.2s ease;
+  width: 100%;
+  height: 120px; /* Large tap area */
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+
+/* Button active (when pressed) */
+.car-button:active {
+  background-color: #ffb300;
+  transform: scale(0.95);
+}
+
+/* Disabled state (race session ended) */
+.disabled {
+  background-color: #555;
+  color: #bbb;
+  cursor: not-allowed;
+  transform: none;
+}
+
+/* Session ended message */
+.session-ended-message {
+  font-size: 1.5rem;
+  color: #ff4d4d;
+  background-color: #333;
+  padding: 10px 20px;
+  border-radius: 5px;
+  margin-top: 20px;
+  display: none; /* Initially hidden */
+}
+
+/* Show session-ended message when needed */
+.show {
+  display: block;
+}
+
+/* Portrait mode (2 columns, 4 rows) */
+@media (orientation: portrait) {
+  .lap-buttons-container {
+    grid-template-columns: repeat(2, 1fr); /* 2 columns */
+    grid-template-rows: repeat(4, 1fr); /* 4 rows */
   }
-  
-  .carButton {
-    width: 200px;
-    height: 120px;
-    font-size: 2rem;
-    background-color: #32973f;
-    color: white;
-    border: none;
-    border-radius: 5px;
-    cursor: pointer;
-    transition: background-color 0.3s ease;
+}
+
+/* Landscape mode (2 rows, 4 columns) */
+@media (orientation: landscape) {
+  .lap-buttons-container {
+    grid-template-columns: repeat(4, 1fr); /* 4 columns */
+    grid-template-rows: repeat(2, 1fr); /* 2 rows */
   }
-  
-  .carButton:disabled {
-    background-color: gray;
-    cursor: not-allowed;
+}
+
+/* Responsive styles */
+@media (max-width: 768px) {
+  .car-button {
+    font-size: 1.8rem;
+    height: 100px;
   }
+}
+
+@media (max-width: 480px) {
+  .car-button {
+    font-size: 1.5rem;
+    height: 80px;
+  }
+}
