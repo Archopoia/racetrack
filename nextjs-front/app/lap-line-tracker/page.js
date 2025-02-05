@@ -63,20 +63,23 @@ export default function LapLineTracker(){
   const [cars, setCars] = useState([]);
   const [raceMode, setRaceMode] = useState('Waiting for a race.');
   const [sessionId, setSessionId] = useState(0);
+  const [raceStatus, setRaceStatus] = useState('inactive');
  
   useEffect(() => {
 
-    //TEST
-    socket.emit('startRace', {sessionId: 1});
-
+   
+    socket.emit("getRaceUpdate");
     socket.on('raceUpdate', (data) => {
       setCars(data.cars);
-      setSessionId(data.sessionId)
+      if (data.raceMode !== undefined) setRaceMode(data.raceMode)
+      if (data.raceStatus !== undefined) setRaceStatus(data.raceStatus)
+      setSessionId(data.sessionId);
       console.log("Session status received:", data); 
     });
 
     socket.on('sessionDataUpdate', (data) => {
-      setRaceMode(data.raceMode)
+      if (data.raceMode !== undefined) setRaceMode(data.raceMode)
+      if (data.raceStatus !== undefined) setRaceStatus(data.raceStatus)
       console.log("Session status received:", data); 
     });
     
@@ -98,21 +101,24 @@ export default function LapLineTracker(){
   return (
 
     <div className={styles.bodyWrapper}>
-      <h1>Lap Line Tracker </h1>
-      <h2>Race mode: {raceMode}</h2>
-      <div className={styles.carButtonsContainer}>
+      <h1 className={styles.h1}>Lap Line Tracker </h1>
+      <h2 className={styles.h2}>Race mode: {raceMode}</h2>
+      <h2 className={styles.h3}>Race status: {raceStatus}</h2>
+      <div className={`${styles.carButtonsContainer} ${raceStatus !== 'active' ? styles.disabledContainer : ''}`}>
         {cars.map((car) => (
           <button 
             key={car}
             onClick={()  => { console.log(`Button for car ${car} clicked`); logLap(car); }}
-            className={`${styles.carButton} ${raceMode === 'finished' ? styles.disabled : ''}`} 
-            disabled={raceMode === 'finished'} // Disable button functionality when raceMode is 'finished'
+            className={`${styles.carButton} ${raceMode === 'finish' ? styles.disabled : ''}`} 
+            disabled={raceMode === 'finish'} // Disable button functionality when raceMode is 'finish'
             >
             {car}
             </button>
         ))}
       </div>
-      {raceMode === 'finish' && <h3>Race has ended. Waiting for the next session</h3>}
+      {raceMode === 'finish' && (
+        <h3 className={styles.sessionEndedMessage}>Race has ended. Waiting for the next session.</h3>
+      )}
     </div>
   );
 };
