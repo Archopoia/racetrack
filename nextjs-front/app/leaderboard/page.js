@@ -4,7 +4,11 @@ import { useState, useEffect, useRef } from "react";
 import { io } from 'socket.io-client';
 import styles from '../leaderboard/LeaderBoard.module.css';
 
-let socket = io('http://localhost:3001')
+const socket = io(process.env.NEXT_PUBLIC_API_URL, {
+    query: {
+      route: "leaderboard",  
+    },
+  });
 
 export default function leaderBoard(){
 
@@ -25,7 +29,7 @@ useEffect (() => {
 
     socket.on('sessionDataUpdate', (data) => {
         console.log("Session data recievied", data);
-        setRaceMode(data.raceMode);
+        if (data.raceMode !== undefined) setRaceMode(data.raceMode)
         setRemainingTime(data.remainingTime)
     });
 

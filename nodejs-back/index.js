@@ -24,6 +24,8 @@ const io = new Server(httpServer, {
     credentials: true,
   },
 });
+
+
 const PORT = process.env.PORT || 3001;
 let timer;
 
@@ -37,6 +39,9 @@ app.use(
 app.use(express.json()); // Convert json string to js object
 app.use(cookieParser());
 app.use("/auth", authRoutes);
+
+setLeaderboard(io)
+setLapTracker(io);
 
 // Restore race timer after Nodejs restart
 DB.all(
@@ -147,6 +152,15 @@ function startTimer(sessionId, raceStartTime, raceDuration) {
 
 // Auth check for socket
 io.use((socket, next) => {
+
+  const route = socket.handshake.query.route;
+
+  // Skip token verification for leaderboard or other public routes
+  if (route === "leaderboard") {
+    console.log("✔️ WebSocket connection accepted without token (public route).");
+    return next();  // Allow the connection without a token
+  }
+
   const token =
     socket.handshake.auth?.token ||
     (socket.handshake.headers.cookie &&
