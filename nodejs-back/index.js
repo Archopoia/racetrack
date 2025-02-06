@@ -41,28 +41,21 @@ app.use(
 app.use(express.json());
 app.use(cookieParser());
 
-// ======= Logging middleware from your branch =======
+
 app.use((req, res, next) => {
   console.log(`Incoming request: ${req.method} ${req.url}`);
   next();
 });
-// =====================================================
 
-// Routes from team code
 app.use("/auth", authRoutes);
-// ======= Additional routes from your branch =======
 app.use("/api/race-sessions", raceSessionsRouter);
 app.use("/api/races", raceRoutes);
-// =====================================================
 
-// Existing leaderboard and lap tracker initialization
 setLeaderboard(io);
 setLapTracker(io);
 
-// Link Socket.IO instance to race sessions (your branch feature)
 setSocketIO(io);
 
-// Restore race timer after Node.js restart (team code)
 DB.all(
   `SELECT session_id, race_start_time, race_duration FROM sessions WHERE race_status = 'active'`,
   [],
@@ -122,7 +115,6 @@ DB.all(
   }
 );
 
-// Function to start the race timer (team code)
 function startTimer(sessionId, raceStartTime, raceDuration) {
   if (timer) {
     clearInterval(timer);
@@ -160,7 +152,6 @@ function startTimer(sessionId, raceStartTime, raceDuration) {
   return timer;
 }
 
-// Socket.IO authentication (team code)
 io.use((socket, next) => {
   const route = socket.handshake.query.route;
 
@@ -192,7 +183,6 @@ io.use((socket, next) => {
   });
 });
 
-// Socket.IO connection and event handling (team code)
 io.on("connection", (socket) => {
   socket.on("getAllSessionIds", () => {
     const sessionIdsQuery = `SELECT session_id FROM sessions`;
