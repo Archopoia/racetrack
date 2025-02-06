@@ -3,7 +3,7 @@ const sql3 = sqlite3.verbose();
 
 const DB = new sql3.Database(
   "./racetrack.db",
-  sqlite3.OPEN_READWRITE,
+  sqlite3.OPEN_READWRITE | sqlite3.OPEN_CREATE,
   connected
 );
 
@@ -27,14 +27,14 @@ let sessions = `CREATE TABLE IF NOT EXISTS sessions (
     session_id INTEGER PRIMARY KEY,
     session_status TEXT,
     race_status TEXT,
-    race_mode TEXT, 
+    race_mode TEXT,
     session_start_time INTEGER,
     session_end_time INTEGER,
     race_start_time INTEGER,
     race_end_time INTEGER,
     race_duration INTEGER,
     remaining_time INTEGER,
-    winner_driver_id INTEGER, 
+    winner_driver_id INTEGER,
     FOREIGN KEY (winner_driver_id) REFERENCES drivers(driver_id) ON DELETE SET NULL
 )`;
 
@@ -42,7 +42,7 @@ let sessions = `CREATE TABLE IF NOT EXISTS sessions (
 let drivers = `CREATE TABLE IF NOT EXISTS drivers (
     driver_id INTEGER PRIMARY KEY,
     driver_name TEXT NOT NULL,
-    driver_car INTEGER NOT NULL, 
+    driver_car INTEGER NOT NULL,
     in_pit INTEGER,
     total_laps INTEGER,
     fastest_lap_id INTEGER,

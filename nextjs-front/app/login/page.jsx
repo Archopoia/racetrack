@@ -21,13 +21,17 @@ export default function Login() {
       return;
     }
 
+    // Always use the unified login endpoint.
+    const endpoint = `${process.env.NEXT_PUBLIC_API_URL}/auth/login`;
+    const bodyPayload = { role, key };
+
     try {
-      const res = await fetch(`${process.env.NEXT_PUBLIC_API_URL}/auth/login`, {
+      const res = await fetch(endpoint, {
         method: "POST",
         headers: {
           "Content-Type": "application/json",
         },
-        body: JSON.stringify({ role, key }),
+        body: JSON.stringify(bodyPayload),
         credentials: "include",
       });
 
@@ -42,24 +46,23 @@ export default function Login() {
       localStorage.setItem("token", data.token);
 
       // Establish socket connection AFTER successful login
-      const socket = io(process.env.NEXT_PUBLIC_API_URL, {
+      const socketConnection = io(process.env.NEXT_PUBLIC_API_URL, {
         auth: { token: data.token },
       });
-
-      setSocket(socket);
+      setSocket(socketConnection);
 
       const redirects = {
-        receptionist: "/front-desk",
+        receptionist: "/admin/front-desk",
         security: "/race-control",
         tracker: "/lap-line-tracker",
       };
 
       if (data.success) {
         setUserRole(data.role);
-        window.location.href = redirects[data.role]; // Redirect to correct page
+        window.location.href = redirects[data.role]; // Redirect to the correct page
+      } else {
+        router.push(redirects[role]);
       }
-
-      router.push(redirects[role]);
     } catch (err) {
       console.error("Login error:", err);
       setError("An error occurred. Please try again.");
