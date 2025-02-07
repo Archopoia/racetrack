@@ -27,49 +27,65 @@ export async function setLapTracker(io){
         });
       }
 
-   function raceUpdate(sessionId, io){
-
+      export function raceUpdate(sessionId, io) {
         if (!sessionId) {
-          const sessionQuery = `
-                  SELECT session_id, race_mode, race_status 
-                  FROM sessions 
-                  WHERE session_status = 'active'`
-          DB.get(sessionQuery,[],(err, row) => {
-            if (err) {
-              console.log ('Error retrieving sessionId');
-              return;
-            } 
-            if (!row) {
-              console.log("No active session found");
-              return;
-          }
-            const { session_id, race_mode, race_status } = row;
-            console.log("Session ID retrieved from DB:" + sessionId)
-            getCarNumbers(session_id, race_mode, race_status, io);
-        })
-      } else {
-        getCarNumbers(sessionId,null, null, io);
-      }
+            const sessionQuery = `
+                SELECT session_id, race_mode, race_status 
+                FROM sessions 
+                WHERE session_status = 'active'`;
+    
+            DB.get(sessionQuery, [], (err, row) => {
+                if (err) {
+                    console.error("Error retrieving sessionId:", err.message);
+                    return; 
+                }
+    
+                if (!row) {
+                    console.warn("No active session found.");
+                    return;  
+                }
+    
+                const { session_id, race_mode, race_status } = row;
+                console.log(`Session ID retrieved from DB: ${session_id}`);
+    
+                
+                getCarNumbers(session_id, race_mode, race_status, io);
+            });
+        } else {
+            
+            const statusQuery = `
+                SELECT race_mode, race_status 
+                FROM sessions 
+                WHERE session_id = ?`;
+    
+            DB.get(statusQuery, [sessionId], (err, row) => {
+                if (err) {
+                    console.error("Error retrieving race details:", err.message);
+                    return
+                }
+    
+                const { race_mode, race_status } = row || {}; 
+                getCarNumbers(sessionId, race_mode, race_status, io);
+            });
+        }
     }
-
-    function getCarNumbers(sessionId,raceMode, raceStatus, io) {
-              const carQuery = `
-                  SELECT driver_car 
-                  FROM drivers 
-                  WHERE session_id = ?`
-  
-               DB.all(carQuery,[sessionId], (err, carRows) => {
-                      if (err) {
-                        console.log ('Error retrieving car numbers');
-                        return;
-                      }
-                  const carNumbers = carRows.map((row) => row.driver_car);
-                    
-                  io.emit("raceUpdate", { sessionId, cars: carNumbers, raceMode, raceStatus });
-                  console.log(`Race update event emitted: ${JSON.stringify(carNumbers)}`)
-               });
-          };
-        
+    
+    // fetch car numbers and emit race update
+    function getCarNumbers(sessionId, raceMode, raceStatus, io) {
+        const carQuery = `SELECT driver_car FROM drivers WHERE session_id = ?`;
+    
+        DB.all(carQuery, [sessionId], (err, carRows) => {
+            if (err) {
+                console.error("Error retrieving car numbers:", err.message);
+                return;
+            }
+    
+            const carNumbers = (carRows || []).map(row => row.driver_car); // 
+            io.emit("raceUpdate", { sessionId, cars: carNumbers, raceMode, raceStatus });
+    
+            console.log(`Race update event emitted: ${JSON.stringify({ sessionId, carNumbers, raceMode, raceStatus })}`);
+        });
+    }
 
   async function logLap({ sessionId, carNumber, timestamp}, io){
 

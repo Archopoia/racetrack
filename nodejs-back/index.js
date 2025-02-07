@@ -14,6 +14,8 @@ import raceRoutes from "./routes/races.js";
 import { sessions, drivers, laps } from "./data.js";
 import raceSessionsRouter, { setSocketIO } from "./routes/raceSessions.js";
 
+import { raceUpdate } from "./routes/lap-tracker.js";
+
 
 dotenv.config();
 
@@ -290,6 +292,9 @@ io.on("connection", (socket) => {
             raceStartTime,
           });
           startTimer(sessionId, raceStartTime, raceDuration);
+
+          raceUpdate(sessionId, io);
+
         } else {
           console.error("Error starting race:", err);
         }
