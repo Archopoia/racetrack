@@ -67,18 +67,18 @@ export default function LapLineTracker(){
   const [cars, setCars] = useState([]);
   const [raceMode, setRaceMode] = useState('Waiting for a race.');
   const [sessionId, setSessionId] = useState(0);
-  const [raceStatus, setRaceStatus] = useState('inactive');
+  const [raceStatus, setRaceStatus] = useState('Waiting');
  
   useEffect(() => {
 
-   
     socket.emit("getRaceUpdate");
+    
     socket.on('raceUpdate', (data) => {
       setCars(data.cars);
       if (data.raceMode !== undefined) setRaceMode(data.raceMode)
       if (data.raceStatus !== undefined) setRaceStatus(data.raceStatus)
       setSessionId(data.sessionId);
-      console.log("Session status received:", data); 
+      console.log("Race update received:", data); 
     });
 
     socket.on('sessionDataUpdate', (data) => {
