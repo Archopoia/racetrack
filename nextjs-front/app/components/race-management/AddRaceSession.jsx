@@ -105,6 +105,7 @@ export default function AddRaceSession() {
             onChange={(e) =>
               setSessionData({ ...sessionData, session_id: e.target.value })
             }
+            placeholder="ID must be an integer"
           />
         </div>
         <div className={styles.group}>

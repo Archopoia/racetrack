@@ -280,7 +280,7 @@ export default function RacesList() {
                           setEditFormData({ ...editFormData, new_session_id: e.target.value })
                         }
                         className={styles.formInput}
-                        placeholder="Enter new session ID (optional)"
+                        placeholder="ID must be an integer"
                       />
                     </div>
                     <div className={styles.group}>
