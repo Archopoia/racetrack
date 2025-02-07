@@ -2,7 +2,7 @@
 
 import { useState, useEffect, useRef } from "react";
 import { io } from 'socket.io-client';
-import styles from '../leaderboard/LeaderBoard.module.css';
+import styles from '../leader-board/LeaderBoard.module.css';
 
 const socket = io(process.env.NEXT_PUBLIC_API_URL, {
     query: {
@@ -18,6 +18,8 @@ const [remainingTime, setRemainingTime] = useState(0);
 const [isFullscreen, setIsFullscreen] = useState(false);
 
 useEffect (() => {
+    
+    socket.emit("getLeaderboard");
     
     socket.on('leaderboardUpdate', (data) => {
         console.log('Leaderboard data recieved', data);
