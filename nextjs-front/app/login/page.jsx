@@ -1,8 +1,9 @@
-"use client";
+'use client';
 
 import { useState } from "react";
 import { useRouter } from "next/navigation";
 import { io } from "socket.io-client";
+import styles from "./Login.module.css";
 
 export default function Login() {
   const [role, setRole] = useState("");
@@ -52,14 +53,14 @@ export default function Login() {
       setSocket(socketConnection);
 
       const redirects = {
-        receptionist: "/admin/front-desk",
+        receptionist: "/front-desk",
         security: "/race-control",
         tracker: "/lap-line-tracker",
       };
 
       if (data.success) {
         setUserRole(data.role);
-        window.location.href = redirects[data.role]; // Redirect to the correct page
+        window.location.href = redirects[data.role];
       } else {
         router.push(redirects[role]);
       }
@@ -70,15 +71,15 @@ export default function Login() {
   };
 
   return (
-    <div className="login-container">
-      <div className="login-card">
-        <h2 className="login-title">Login</h2>
-        {error && <p className="login-error">{error}</p>}
-        <form onSubmit={handleLogin} className="login-form">
+    <div className={styles.container}>
+      <div className={styles.card}>
+        <h2 className={styles.title}>Login</h2>
+        {error && <p className={styles.error}>{error}</p>}
+        <form onSubmit={handleLogin} className={styles.form}>
           {/* Role Selection */}
-          <div className="role-selection">
-            <p className="role-label">Select Your Role:</p>
-            <label className="role-option">
+          <div className={styles.formGroup}>
+            <p className={styles.label}>Select Your Role:</p>
+            <label className={styles.roleOption}>
               <input
                 type="radio"
                 name="role"
@@ -87,7 +88,7 @@ export default function Login() {
               />
               Receptionist
             </label>
-            <label className="role-option">
+            <label className={styles.roleOption}>
               <input
                 type="radio"
                 name="role"
@@ -96,7 +97,7 @@ export default function Login() {
               />
               Security Official
             </label>
-            <label className="role-option">
+            <label className={styles.roleOption}>
               <input
                 type="radio"
                 name="role"
@@ -108,8 +109,10 @@ export default function Login() {
           </div>
 
           {/* Access Key */}
-          <div className="form-group">
-            <label htmlFor="accessKey">Access Key:</label>
+          <div className={styles.formGroup}>
+            <label htmlFor="accessKey" className={styles.label}>
+              Access Key:
+            </label>
             <input
               type="password"
               id="accessKey"
@@ -117,118 +120,15 @@ export default function Login() {
               onChange={(e) => setKey(e.target.value)}
               required
               placeholder="Enter your access key"
+              className={styles.input}
             />
           </div>
 
-          <button type="submit" className="login-button">
+          <button type="submit" className={styles.button}>
             Login
           </button>
         </form>
       </div>
-
-      <style jsx>{`
-        .login-container {
-          min-height: 100vh;
-          width: 100%;
-          background: linear-gradient(135deg, #f7f8fa 0%, #e8ebf0 100%);
-          display: flex;
-          align-items: center;
-          justify-content: center;
-          font-family: "Segoe UI", Tahoma, Geneva, Verdana, sans-serif;
-          color: #333;
-        }
-
-        .login-card {
-          background: #fff;
-          padding: 2rem;
-          border-radius: 6px;
-          box-shadow: 0 2px 8px rgba(0, 0, 0, 0.15);
-          max-width: 400px;
-          width: 100%;
-        }
-
-        .login-title {
-          text-align: center;
-          font-size: 2rem;
-          margin-bottom: 1.5rem;
-          color: #2b2b2b;
-        }
-
-        .login-error {
-          text-align: center;
-          color: #b00020;
-          margin-bottom: 1rem;
-          font-weight: 500;
-        }
-
-        .login-form {
-          display: flex;
-          flex-direction: column;
-          gap: 1rem;
-        }
-
-        .form-group {
-          display: flex;
-          flex-direction: column;
-          gap: 0.5rem;
-        }
-
-        .form-group label {
-          font-size: 20px;
-          color: #555;
-          margin-top: 10px;
-        }
-
-        .form-group input {
-          border: 1px solid #ccc;
-          border-radius: 4px;
-          padding: 0.75rem;
-          font-size: 17px;
-          transition: border-color 0.2s;
-          margin-top: 10px;
-        }
-
-        .form-group input:focus {
-          outline: none;
-          border-color: #4a90e2;
-        }
-
-        .login-button {
-          background-color: #4a90e2;
-          color: #fff;
-          border: none;
-          outline: none;
-          padding: 0.75rem;
-          border-radius: 4px;
-          font-size: 20px;
-          cursor: pointer;
-          transition: background-color 0.2s;
-        }
-
-        .login-button:hover {
-          background-color: #4481c2;
-        }
-
-        .role-selection {
-          display: flex;
-          flex-direction: column;
-          gap: 10px;
-        }
-
-        .role-label {
-          color: #555;
-          font-size: 20px;
-          margin-bottom: 0.5rem;
-        }
-
-        .role-option {
-          display: flex;
-          align-items: center;
-          gap: 10px;
-          font-size: 17px;
-          color: #333;
-        }
-      `}</style>
     </div>
   );
 }

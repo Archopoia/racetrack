@@ -14,24 +14,19 @@ export function setSocketIO(socketIO) {
 router.post("/", (req, res) => {
     console.log("Received request body:", req.body);
 
-    // We expect these fields from the client:
-    // session_id, session_status, race_mode, session_start_time, drivers
+    // Expect: session_id, session_status, race_mode, session_start_time, drivers
     const { session_id, session_status, race_mode, session_start_time, drivers } = req.body;
-
-    // Validate input
     if (!session_id || !session_status || !race_mode || !session_start_time) {
         return res.status(400).json({ message: "Invalid input" });
     }
 
     // Create a new race session object
-    // We could also use uuidv4() if we want a random internal ID
-    // but here we trust the client-sent 'session_id' as the unique key
     const newSession = {
-        session_id, // the unique identifier from the client
+        session_id,
         session_status,
         race_mode,
         session_start_time,
-        drivers: drivers || [],
+        drivers: drivers || []
     };
 
     sessions.push(newSession);
@@ -44,7 +39,7 @@ router.post("/", (req, res) => {
     return res.status(201).json(newSession);
 });
 
-// GET endpoint: returns entire sessions array
+// GET endpoint: returns all sessions
 router.get("/", (req, res) => {
     return res.json(sessions);
 });
@@ -56,43 +51,43 @@ router.delete("/:session_id", (req, res) => {
     if (index === -1) {
         return res.status(404).json({ message: "Session not found" });
     }
-
     sessions.splice(index, 1);
-
     if (io) {
         io.emit("raceSessionDeleted", session_id);
     }
-
     return res.status(200).json({ message: "Session deleted" });
 });
 
 // PUT endpoint to update a session
 router.put("/:session_id", (req, res) => {
-    const { session_id } = req.params;
-    const { session_status, race_mode, session_start_time, drivers } = req.body;
+    const oldSessionId = req.params.session_id;
+    // Destructure new_session_id along with other fields from the request body.
+    const { session_status, race_mode, session_start_time, drivers, new_session_id } = req.body;
 
-    const sessionIndex = sessions.findIndex((s) => s.session_id === session_id);
+    const sessionIndex = sessions.findIndex((s) => s.session_id === oldSessionId);
     if (sessionIndex === -1) {
         return res.status(404).json({ message: "Session not found" });
     }
-
     const existingSession = sessions[sessionIndex];
+
     if (session_status !== undefined) existingSession.session_status = session_status;
     if (race_mode !== undefined) existingSession.race_mode = race_mode;
     if (session_start_time !== undefined) existingSession.session_start_time = session_start_time;
-
     if (Array.isArray(drivers)) {
         existingSession.drivers = drivers;
     }
 
+    // If a new_session_id is provided, update it.
+    if (new_session_id) {
+        existingSession.session_id = new_session_id;
+    }
+
     sessions[sessionIndex] = existingSession;
 
-    // Broadcast the updated session
     if (io) {
         io.emit("raceSessionUpdated", existingSession);
     }
 
-    // If the session changed to 'started', broadcast next session
     if (session_status === "started" && io) {
         const nextIndex = sessionIndex + 1;
         if (nextIndex < sessions.length) {
@@ -106,5 +101,4 @@ router.put("/:session_id", (req, res) => {
     return res.status(200).json(existingSession);
 });
 
-// Export the router as the default export
 export default router;

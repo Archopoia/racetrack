@@ -9,13 +9,9 @@ import jwt from "jsonwebtoken";
 import cors from "cors";
 import { setLapTracker } from "./routes/lap-tracker.js";
 import { setLeaderboard } from "./routes/leaderboard.js";
-
 import raceRoutes from "./routes/races.js";
 import { sessions, drivers, laps } from "./data.js";
 import raceSessionsRouter, { setSocketIO } from "./routes/raceSessions.js";
-
-import { raceUpdate } from "./routes/lap-tracker.js";
-
 
 dotenv.config();
 
@@ -33,7 +29,7 @@ const io = new Server(httpServer, {
 const PORT = process.env.PORT || 3001;
 let timer;
 
-// Standard middleware from team code
+// Standard middleware
 app.use(
   cors({
     origin: process.env.FRONTEND_URL,
@@ -42,8 +38,6 @@ app.use(
 );
 app.use(express.json());
 app.use(cookieParser());
-
-
 app.use((req, res, next) => {
   console.log(`Incoming request: ${req.method} ${req.url}`);
   next();
@@ -55,9 +49,9 @@ app.use("/api/races", raceRoutes);
 
 setLeaderboard(io);
 setLapTracker(io);
-
 setSocketIO(io);
 
+// Restore active race timers from sessions in DB
 DB.all(
   `SELECT session_id, race_start_time, race_duration FROM sessions WHERE race_status = 'active'`,
   [],
@@ -66,30 +60,24 @@ DB.all(
       console.error("Error fetching active sessions:", err);
       return;
     }
-
     rows.forEach((row) => {
       const { session_id, race_start_time, race_duration } = row;
       const elapsedTime = Math.floor((Date.now() - race_start_time) / 1000);
       const remainingTime = Math.max(race_duration - elapsedTime, 0);
-
       if (remainingTime > 0) {
         console.log(
           `Restoring timer for session ${session_id} with ${remainingTime}s remaining`
         );
-
         const timer = setInterval(() => {
           const elapsedTime = Math.floor((Date.now() - race_start_time) / 1000);
           const remainingTime = Math.max(race_duration - elapsedTime, 0);
-
           io.emit("sessionDataUpdate", {
             sessionId: session_id,
             remainingTime,
           });
-
           if (remainingTime <= 0) {
             console.log(`Race ended for session ${session_id}`);
             clearInterval(timer);
-
             const raceEndTime = Date.now();
             DB.run(
               `UPDATE sessions SET race_status = ?, race_end_time = ? WHERE session_id = ?`,
@@ -121,18 +109,14 @@ function startTimer(sessionId, raceStartTime, raceDuration) {
   if (timer) {
     clearInterval(timer);
   }
-
   timer = setInterval(() => {
     const elapsedTime = Math.floor((Date.now() - raceStartTime) / 1000);
     const remainingTime = Math.max(raceDuration - elapsedTime, 0);
-
     io.emit("sessionDataUpdate", { sessionId, remainingTime });
     console.log("Timer: " + remainingTime);
-
     if (remainingTime <= 0) {
       console.log("Race ended!");
       clearInterval(timer);
-
       const raceEndTime = Date.now();
       DB.run(
         `UPDATE sessions SET race_status = ?, race_mode = ?, race_end_time = ? WHERE session_id = ?`,
@@ -150,29 +134,24 @@ function startTimer(sessionId, raceStartTime, raceDuration) {
       );
     }
   }, 1000);
-
   return timer;
 }
 
 io.use((socket, next) => {
   const route = socket.handshake.query.route;
-
   if (route === "leaderboard") {
     console.log("✔️ WebSocket connection accepted without token (public route).");
     return next();
   }
-
   const token =
     socket.handshake.auth?.token ||
     (socket.handshake.headers.cookie &&
       socket.handshake.headers.cookie.split("token=")[1]);
-
   if (!token) {
     console.log("No token provided, rejecting WebSocket connection.");
     next(new Error("Authentication error"));
     return socket.disconnect();
   }
-
   jwt.verify(token, process.env.JWT_SECRET, (err, decoded) => {
     if (err) {
       console.log("Invalid token, rejecting WebSocket connection.");
@@ -191,9 +170,7 @@ io.on("connection", (socket) => {
     DB.all(sessionIdsQuery, (sessionIdsErr, sessionIds) => {
       if (sessionIdsErr) {
         console.error("Error fetching getAllSessionIds:", sessionIdsErr);
-        socket.emit("getAllSessionIds", {
-          error: "Failed to fetch getAllSessionIds",
-        });
+        socket.emit("getAllSessionIds", { error: "Failed to fetch getAllSessionIds" });
         return;
       }
       console.log(sessionIds);
@@ -215,19 +192,16 @@ io.on("connection", (socket) => {
     } else {
       fetchSessionData(sessionId);
     }
-
     function fetchSessionData(sessionId) {
       let sessionData = null;
       let driversData = [];
-
       const tryEmitData = () => {
         const emittedData = { ...sessionData, drivers: driversData };
         socket.emit("sessionData", emittedData);
       };
-
       DB.get(
         `SELECT session_status, race_status, race_mode, session_start_time, session_end_time,
-          race_start_time, race_end_time, race_duration, remaining_time, winner_driver_id
+         race_start_time, race_end_time, race_duration, remaining_time, winner_driver_id
          FROM sessions WHERE session_id = ?`,
         [sessionId],
         (err, row) => {
@@ -256,7 +230,6 @@ io.on("connection", (socket) => {
           tryEmitData();
         }
       );
-
       DB.all(
         `SELECT * FROM drivers WHERE session_id = ?`,
         [sessionId],
@@ -272,13 +245,15 @@ io.on("connection", (socket) => {
       );
     }
   });
-
+  socket.on("announceNextRace", (race) => {
+    console.log("announceNextRace received:", race);
+    io.emit("announceNextRace", race);
+  });
   socket.on("startRace", ({ sessionId }) => {
     const raceStartTime = Date.now();
     const raceDuration = process.env.NODE_ENV === "dev" ? 60 : 600;
     console.log("-----------------------------");
     console.log("raceDuration: " + raceDuration);
-
     DB.run(
       `UPDATE sessions SET race_status = ?, race_mode = ?, race_start_time = ?, race_duration = ? WHERE session_id = ?`,
       ["active", "safe", raceStartTime, raceDuration, sessionId],
@@ -292,9 +267,6 @@ io.on("connection", (socket) => {
             raceStartTime,
           });
           startTimer(sessionId, raceStartTime, raceDuration);
-
-          raceUpdate(sessionId, io);
-
         } else {
           console.error("Error starting race:", err);
         }
@@ -358,17 +330,15 @@ io.on("connection", (socket) => {
   });
 });
 
-// Start the HTTP server
 httpServer.listen(PORT, () => {
   console.log(`Server running on http://localhost:${PORT}`);
 });
 
-// Additional API routes (Sessions, Drivers, Laps)
-
-// Health check route
 app.get("/", (req, res) => {
   res.status(200).send("Yay, Nodejs server is online!");
 });
+
+// Additional API routes (Sessions, Drivers, Laps)
 
 // Sessions API
 app.get("/api/sessions", (req, res) => {

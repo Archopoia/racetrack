@@ -6,7 +6,7 @@ import styles from '../leader-board/LeaderBoard.module.css';
 
 const socket = io(process.env.NEXT_PUBLIC_API_URL, {
     query: {
-      route: "leaderboard",  
+      route: "leaderboard",
     },
   });
 
@@ -19,13 +19,13 @@ const [isFullscreen, setIsFullscreen] = useState(false);
 
 useEffect (() => {
 
-    
-    
+
+
     socket.on('leaderboardUpdate', (data) => {
         console.log('Leaderboard data recieved', data);
         setLeaderboard(data);
     });
-    
+
     socket.emit("getLeaderboard");
 
     socket.on('lapLogged', () => {
@@ -80,7 +80,7 @@ useEffect(() => {
     const handleFullscreenChange = () => {
         setIsFullscreen(!!document.fullscreenElement);
     };
-    
+
     document.addEventListener("fullscreenchange", handleFullscreenChange);
 
     return () => {

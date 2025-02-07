@@ -3,9 +3,19 @@
 import { useEffect, useState, useCallback } from 'react';
 import { useRaceStore } from '../../lib/socket';
 import socket from '../../lib/socket';
+import styles from './RacesList.module.css';
 
 export default function RacesList() {
   const { upcomingRaces, setUpcomingRaces } = useRaceStore();
+  const [editingRaceId, setEditingRaceId] = useState(null);
+  const [editFormData, setEditFormData] = useState({
+    session_id: '',
+    session_status: '',
+    race_mode: '',
+    session_start_time: '',
+    drivers: [],
+    new_session_id: ''
+  });
 
   const fetchRaces = useCallback(async () => {
     try {
@@ -14,7 +24,6 @@ export default function RacesList() {
         throw new Error(`Network response was not ok: ${response.status}`);
       }
       const data = await response.json();
-
       const filtered = data.filter(
         (race) => race.session_status !== 'started' && race.session_status !== 'finished'
       );
@@ -26,7 +35,31 @@ export default function RacesList() {
 
   useEffect(() => {
     fetchRaces();
-  }, [fetchRaces]);
+
+    socket.on('raceSessionUpdated', (updatedRace) => {
+      setUpcomingRaces((prevRaces) =>
+        prevRaces.map((race) =>
+          race.session_id === updatedRace.session_id ? updatedRace : race
+        )
+      );
+    });
+
+    socket.on('raceSessionCreated', (newRace) => {
+      setUpcomingRaces((prevRaces) => [...prevRaces, newRace]);
+    });
+
+    socket.on('raceSessionDeleted', (deletedRaceId) => {
+      setUpcomingRaces((prevRaces) =>
+        prevRaces.filter((race) => race.session_id !== deletedRaceId)
+      );
+    });
+
+    return () => {
+      socket.off('raceSessionUpdated');
+      socket.off('raceSessionCreated');
+      socket.off('raceSessionDeleted');
+    };
+  }, [fetchRaces, setUpcomingRaces]);
 
   const deleteRace = async (raceId) => {
     if (!confirm('Are you sure you want to delete this race?')) return;
@@ -51,15 +84,6 @@ export default function RacesList() {
     alert('Next race announced!');
   };
 
-  const [editingRaceId, setEditingRaceId] = useState(null);
-  const [editFormData, setEditFormData] = useState({
-    session_id: '',
-    session_status: '',
-    race_mode: '',
-    session_start_time: '',
-    drivers: []
-  });
-
   const startEditing = (race) => {
     if (race.session_status === 'started' || race.session_status === 'finished') {
       alert('Cannot edit this race once it has started or finished.');
@@ -71,7 +95,8 @@ export default function RacesList() {
       session_status: race.session_status || '',
       race_mode: race.race_mode || '',
       session_start_time: race.session_start_time || '',
-      drivers: race.drivers ? [...race.drivers] : []
+      drivers: race.drivers ? [...race.drivers] : [],
+      new_session_id: ''
     });
   };
 
@@ -80,7 +105,6 @@ export default function RacesList() {
     setEditFormData((prev) => ({ ...prev, [name]: value }));
   };
 
-  // Driver editing
   const removeDriver = (driverId) => {
     setEditFormData((prev) => ({
       ...prev,
@@ -91,7 +115,6 @@ export default function RacesList() {
   const renameDriver = (driverId) => {
     const newName = prompt('Enter new driver name:');
     if (!newName) return;
-
     if (
       editFormData.drivers?.some(
         (d) => d.driver_id !== driverId && d.driver_name.toLowerCase() === newName.toLowerCase()
@@ -100,7 +123,6 @@ export default function RacesList() {
       alert('Driver name must be unique.');
       return;
     }
-
     setEditFormData((prev) => ({
       ...prev,
       drivers: prev.drivers?.map((d) =>
@@ -112,7 +134,6 @@ export default function RacesList() {
   const addDriver = () => {
     const newName = prompt('Enter driver name:');
     if (!newName) return;
-
     if (
       editFormData.drivers?.some(
         (d) => d.driver_name.toLowerCase() === newName.toLowerCase()
@@ -121,7 +142,6 @@ export default function RacesList() {
       alert('Driver name must be unique.');
       return;
     }
-
     const carStr = prompt('Enter car number (1-8):') || '';
     const car = parseInt(carStr, 10);
     if (isNaN(car) || car < 1 || car > 8) {
@@ -132,14 +152,12 @@ export default function RacesList() {
       alert(`Car #${car} is already assigned.`);
       return;
     }
-
     const newId = Math.random().toString(36).slice(2, 9);
     const newDriver = {
       driver_id: newId,
       driver_name: newName.trim(),
       driver_car: car
     };
-
     setEditFormData((prev) => ({
       ...prev,
       drivers: [...(prev.drivers || []), newDriver]
@@ -153,7 +171,6 @@ export default function RacesList() {
       alert('Please enter a valid car number (1-8).');
       return;
     }
-
     if (
       editFormData.drivers?.some(
         (d) => d.driver_id !== driverId && d.driver_car === newCar
@@ -162,7 +179,6 @@ export default function RacesList() {
       alert(`Car #${newCar} is already taken.`);
       return;
     }
-
     setEditFormData((prev) => ({
       ...prev,
       drivers: prev.drivers?.map((d) => {
@@ -177,26 +193,28 @@ export default function RacesList() {
   const saveEdit = async (e) => {
     e.preventDefault();
     if (!editingRaceId) return;
-
     try {
+      const bodyPayload = {
+        session_status: editFormData.session_status,
+        race_mode: editFormData.race_mode,
+        session_start_time: editFormData.session_start_time,
+        drivers: editFormData.drivers
+      };
+      if (editFormData.new_session_id && editFormData.new_session_id.trim() !== '') {
+        bodyPayload.new_session_id = editFormData.new_session_id.trim();
+      }
       const response = await fetch(
         `${process.env.NEXT_PUBLIC_API_URL}/api/race-sessions/${editingRaceId}`,
         {
           method: 'PUT',
           headers: { 'Content-Type': 'application/json' },
           credentials: 'include',
-          body: JSON.stringify({
-            session_status: editFormData.session_status,
-            race_mode: editFormData.race_mode,
-            session_start_time: editFormData.session_start_time,
-            drivers: editFormData.drivers
-          })
+          body: JSON.stringify(bodyPayload)
         }
       );
       if (!response.ok) {
         throw new Error('Failed to update race session');
       }
-
       setEditingRaceId(null);
       await fetchRaces();
     } catch (err) {
@@ -210,164 +228,195 @@ export default function RacesList() {
   };
 
   return (
-    <div className="bg-white p-6 rounded-lg shadow">
-      <h2 className="text-xl font-semibold mb-4">Upcoming Races</h2>
-
+    <div className={styles.listContainer}>
+      <h2 className={styles.listTitle}>Upcoming Races</h2>
       {upcomingRaces.length === 0 ? (
-        <p className="text-gray-500">No upcoming races scheduled</p>
+        <p className={styles.noRaces}>No upcoming races scheduled</p>
       ) : (
-        <div className="space-y-4">
+        <div className={styles.raceList}>
           {upcomingRaces.map((race) => {
             const isEditing = editingRaceId === race.session_id;
-
             return (
-              <div key={race.session_id} className="border rounded-lg p-4">
-                <div className="flex justify-between items-start mb-3">
-                  <h3 className="font-medium">
+              <div key={race.session_id} className={styles.raceCard}>
+                <div className={styles.raceHeader}>
+                  <h3 className={styles.raceId}>
                     Race Session: {race.session_id || '(No ID)'}
                   </h3>
-                  <div className="flex gap-2">
-                    {!isEditing && race.session_status !== 'started' && race.session_status !== 'finished' && (
-                      <button
-                        onClick={() => startEditing(race)}
-                        className="bg-yellow-300 px-2 py-1 rounded"
-                      >
-                        Edit
-                      </button>
-                    )}
+                  <div className={styles.actionButtons}>
+                    {!isEditing &&
+                      race.session_status !== 'started' &&
+                      race.session_status !== 'finished' && (
+                        <button
+                          onClick={() => startEditing(race)}
+                          className={styles.actionButton}
+                        >
+                          ✏️ Edit
+                        </button>
+                      )}
                     <button
                       onClick={() => deleteRace(race.session_id)}
-                      className="bg-red-300 px-2 py-1 rounded"
+                      className={styles.actionButton}
                     >
-                      Delete
+                      🗑️ Delete
                     </button>
                     <button
                       onClick={() => announceNextRace(race)}
-                      className="bg-blue-300 px-2 py-1 rounded"
+                      className={styles.actionButton}
                     >
-                      Announce
+                      📣 Announce
                     </button>
                   </div>
                 </div>
-
                 {isEditing ? (
-                  <form onSubmit={saveEdit} className="space-y-3">
-                    <div>
-                      <label className="block text-sm font-medium text-gray-700">
-                        Session Status:
+                  <form onSubmit={saveEdit} className={styles.editForm}>
+                    <div className={styles.group}>
+                      <label className={styles.formLabel}>
+                        Session ID (current: {editFormData.session_id}):
                       </label>
                       <input
+                        name="new_session_id"
+                        value={editFormData.new_session_id || ''}
+                        onChange={(e) =>
+                          setEditFormData({ ...editFormData, new_session_id: e.target.value })
+                        }
+                        className={styles.formInput}
+                        placeholder="Enter new session ID (optional)"
+                      />
+                    </div>
+                    <div className={styles.group}>
+                      <label className={styles.formLabel}>Session Status:</label>
+                      <select
                         name="session_status"
                         value={editFormData.session_status}
                         onChange={handleFieldChange}
-                        className="mt-1 block w-full rounded border-gray-300"
-                      />
+                        className={styles.formSelect}
+                      >
+                        <option value="">Select status</option>
+                        <option value="upcoming">Upcoming</option>
+                        <option value="current">Current</option>
+                        <option value="completed">Completed</option>
+                      </select>
                     </div>
-                    <div>
-                      <label className="block text-sm font-medium text-gray-700">
-                        Race Mode:
-                      </label>
-                      <input
+                    <div className={styles.group}>
+                      <label className={styles.formLabel}>Race Mode:</label>
+                      <select
                         name="race_mode"
                         value={editFormData.race_mode}
                         onChange={handleFieldChange}
-                        className="mt-1 block w-full rounded border-gray-300"
-                      />
+                        className={styles.formSelect}
+                      >
+                        <option value="">Select race mode</option>
+                        <option value="safe">Safe: No flag 🟢</option>
+                        <option value="hazard">Hazard: Yellow flag 🟡</option>
+                        <option value="danger">Danger: Red flag 🔴</option>
+                        <option value="finish">Finish: Chequered flag ⚫️</option>
+                      </select>
                     </div>
-                    <div>
-                      <label className="block text-sm font-medium text-gray-700">
+                    <div className={styles.group}>
+                      <label className={styles.formLabel}>
                         Date (ISO string):
                       </label>
                       <input
                         name="session_start_time"
                         value={editFormData.session_start_time}
                         onChange={handleFieldChange}
-                        className="mt-1 block w-full rounded border-gray-300"
+                        className={styles.formInput}
                       />
                     </div>
-                    <div>
-                      <h4 className="text-sm font-medium text-gray-700">Drivers:</h4>
+                    <div className={styles.group}>
+                      <label className={styles.formLabel}>Drivers:</label>
                       {editFormData.drivers && editFormData.drivers.length > 0 ? (
-                        <ul className="space-y-1 mt-1">
+                        <ul className={styles.driverList}>
                           {editFormData.drivers.map((driver) => (
-                            <li key={driver.driver_id} className="flex items-center justify-between">
+                            <li key={driver.driver_id} className={styles.driverItem}>
                               <span>
-                                Car #{driver.driver_car}: {driver.driver_name}
+                                Car #{driver.driver_car}: {driver.driver_name} 🚗
                               </span>
-                              <div className="flex gap-2">
+                              <div className={styles.driverActions}>
                                 <button
                                   type="button"
                                   onClick={() => renameDriver(driver.driver_id)}
-                                  className="text-blue-600"
+                                  className={styles.actionButton}
                                 >
-                                  Rename
+                                  ✏️
                                 </button>
                                 <button
                                   type="button"
                                   onClick={() => reassignCar(driver.driver_id)}
-                                  className="text-blue-600"
+                                  className={styles.actionButton}
                                 >
-                                  Reassign Car
+                                  🔄
                                 </button>
                                 <button
                                   type="button"
                                   onClick={() => removeDriver(driver.driver_id)}
-                                  className="text-red-600"
+                                  className={styles.actionButton}
                                 >
-                                  Remove
+                                  🗑️
                                 </button>
                               </div>
                             </li>
                           ))}
                         </ul>
                       ) : (
-                        <p>No drivers available</p>
+                        <p className={styles.noDrivers}>No drivers available</p>
                       )}
                       <button
                         type="button"
                         onClick={addDriver}
-                        className="mt-2 px-2 py-1 bg-green-200 text-sm rounded"
+                        className={styles.addBtn}
                       >
-                        Add Driver
+                        ➕ Add Driver
                       </button>
                     </div>
-                    <div className="flex gap-2 mt-3">
-                      <button type="submit" className="bg-green-400 px-3 py-1 rounded">
+                    <div className={styles.formActions}>
+                      <button type="submit" className={styles.submitButton}>
                         Save
                       </button>
                       <button
                         type="button"
                         onClick={cancelEdit}
-                        className="bg-gray-300 px-3 py-1 rounded"
+                        className={styles.cancelButton}
                       >
                         Cancel
                       </button>
                     </div>
                   </form>
                 ) : (
-                  <div>
+                  <div className={styles.raceDetails}>
                     <p>
-                      <strong>Status:</strong> {race.session_status}
+                      <strong>Session ID:</strong> <span>{race.session_id}</span>
                     </p>
                     <p>
-                      <strong>Mode:</strong> {race.race_mode}
+                      <strong>Status:</strong> <span>{race.session_status}</span>
+                    </p>
+                    <p>
+                      <strong>Mode:</strong> <span>{race.race_mode}</span>
                     </p>
                     <p>
                       <strong>Date:</strong>{' '}
-                      {race.session_start_time
-                        ? new Date(race.session_start_time).toLocaleString('en-US')
-                        : ''}
+                      <span>
+                        {new Date(race.session_start_time).toLocaleString('en-US', {
+                          dateStyle: 'short',
+                          timeStyle: 'short',
+                        })}
+                      </span>
                     </p>
-                    <h4 className="text-sm font-medium text-gray-700 mt-2">Drivers:</h4>
-                    <ul className="grid grid-cols-2 gap-2">
+                    <h4 className={styles.driversTitle}>Drivers:</h4>
+                    <ul className={styles.driverList}>
                       {race.drivers && race.drivers.length > 0 ? (
                         race.drivers.map((driver) => (
-                          <li key={driver.driver_id} className="text-sm text-gray-600">
-                            Car #{driver.driver_car}: {driver.driver_name}
+                          <li key={driver.driver_id} className={styles.driverItem}>
+                            <span className={styles.driverCar}>
+                              Car #{driver.driver_car}
+                            </span>
+                            <span className={styles.driverName}>
+                              {driver.driver_name} 🚗
+                            </span>
                           </li>
                         ))
                       ) : (
-                        <li>No drivers available</li>
+                        <li className={styles.noDrivers}>No drivers available</li>
                       )}
                     </ul>
                   </div>

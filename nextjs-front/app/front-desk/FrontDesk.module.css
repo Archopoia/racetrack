@@ -1,0 +1,153 @@
+/* FrontDesk.module.css – Only three colors */
+
+.fdContainer {
+  min-height: 100vh;
+  width: 100%;
+  background: #d7d7d7;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  padding: 3rem 1rem;
+  box-sizing: border-box;
+  font-family: sans-serif;
+  color: #000000;
+}
+
+.fdTitle {
+  margin-bottom: 2.5rem;
+  font-size: 4rem;
+  color: #000000;
+  font-weight: 700;
+  letter-spacing: 3px;
+}
+
+.header {
+  width: 100%;
+  max-width: 1200px;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: 2rem;
+}
+
+.fdGrid {
+  display: grid;
+  gap: 2rem;
+  width: 100%;
+  max-width: 1200px;
+  grid-template-columns: 1fr;
+  animation: gridSlideIn 1s ease-out;
+}
+
+@keyframes gridSlideIn {
+  from {
+    transform: translateY(50px);
+    opacity: 0;
+  }
+  to {
+    transform: translateY(0);
+    opacity: 1;
+  }
+}
+
+@media (min-width: 900px) {
+  .fdGrid {
+    grid-template-columns: 1fr 1fr;
+  }
+}
+
+.fdCard {
+  background: #eeeeee;
+  border: 3px solid #000000;
+  border-radius: 20px;
+  padding: 2rem;
+  box-shadow: 0 10px 25px rgba(0, 0, 0, 0.3);
+  transition: transform 0.3s ease, box-shadow 0.3s ease;
+  position: relative;
+  overflow: hidden;
+}
+
+.fdCard:hover {
+  background: #ffffff;
+  transform: translateY(-5px);
+  box-shadow: 0 8px 30px rgb(255, 255, 255);
+}
+.fdCard::before {
+  content: "";
+  position: absolute;
+  top: -50%;
+  left: -50%;
+  width: 200%;
+  height: 200%;
+
+  opacity: 0;
+  transition: opacity 0.4s ease;
+  pointer-events: none;
+}
+
+.fdCard:hover::before {
+  opacity: 1;
+}
+
+.fdCard button {
+  background-color: #d9534f;
+  color: #ffffff;
+  border: 2px solid #000000;
+  border-radius: 10px;
+  font-size: 1.1rem;
+  cursor: pointer;
+  transition: transform 0.3s ease, background-color 0.3s ease;
+  margin: 0.4rem 0;
+}
+
+.fdCard button:hover {
+  transform: scale(1.07);
+  background-color: #c9302c;
+}
+
+.fdDetails {
+  background: #ffffff;
+  padding: 1.5rem 2rem;
+  border-radius: 12px;
+  margin-top: 1.5rem;
+  font-size: 1.4rem;
+  color: #000000;
+  border: 2px solid #000000;
+}
+
+.fdDetails p {
+  margin: 0.8rem 0;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+}
+
+.fdDetails p strong {
+  font-weight: 700;
+  margin-right: 0.5rem;
+  width: 120px;
+  color: #000000;
+}
+
+.fdDetails p span {
+  flex: 1;
+  text-align: right;
+  font-style: italic;
+  color: #000000;
+}
+
+.logout {
+  background-color: #000000; /* Reddish button */
+  color: #ffffff;
+  border: 2px solid #000000; /* Black border */
+  border-radius: 8px;
+  font-size: 1.2rem;
+  cursor: pointer;
+  transition: transform 0.3s ease, background-color 0.3s ease;
+}
+
+.logout:hover {
+  transform: scale(0.85);
+  background-color: #696969;
+}

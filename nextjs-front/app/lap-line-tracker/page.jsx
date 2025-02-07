@@ -1,42 +1,38 @@
 "use client";
 
 import { useState, useEffect } from "react";
-import { io } from 'socket.io-client';
 import { useRouter } from "next/navigation";
 import styles from '../lap-line-tracker/LapLineTracker.module.css';
-
-
-let socket = io('http://localhost:3001')
-
+import socket from "../lib/socket";
 
 export default function LapLineTracker(){
 
   const router = useRouter();
-  
+
     // Get authentication token from cookies
     const getToken = () => {
       const localToken = localStorage.getItem("token");
       if (localToken) return localToken;
-  
+
       const cookieToken = document.cookie
         .split("; ")
         .find((row) => row.startsWith("token="))
         ?.split("=")[1];
-  
+
       return cookieToken || null;
     };
-  
+
     // Ensure auth before connecting to the socket
     useEffect(() => {
       const token = getToken();
       console.log("Retrieved token:", token);
-  
+
       if (!token) {
         console.warn("No token found, redirecting to login.");
         router.push("/login");
         return;
       }
-  
+
       let payload;
       try {
         payload = JSON.parse(atob(token.split(".")[1])); // Decode JWT payload
@@ -47,18 +43,18 @@ export default function LapLineTracker(){
         return;
       }
       console.log("User authenticated:", payload.role);
-  
+
       if (payload.exp * 1000 < Date.now()) {
         console.warn("Token expired, redirecting to login.");
         router.push("/login");
         return;
       }
-  
+
       socket.auth = { token };
       if (!socket.connected) {
         socket.connect();
       }
-  
+
       return () => {
         socket.disconnect();
       };
@@ -68,32 +64,32 @@ export default function LapLineTracker(){
   const [raceMode, setRaceMode] = useState('Waiting for a race.');
   const [sessionId, setSessionId] = useState(0);
   const [raceStatus, setRaceStatus] = useState('Waiting');
- 
+
   useEffect(() => {
 
     socket.emit("getRaceUpdate");
-    
+
     socket.on('raceUpdate', (data) => {
       setCars(data.cars);
       if (data.raceMode !== undefined) setRaceMode(data.raceMode)
       if (data.raceStatus !== undefined) setRaceStatus(data.raceStatus)
       setSessionId(data.sessionId);
-      console.log("Race update received:", data); 
+      console.log("Race update received:", data);
     });
 
     socket.on('sessionDataUpdate', (data) => {
       if (data.raceMode !== undefined) setRaceMode(data.raceMode)
       if (data.raceStatus !== undefined) setRaceStatus(data.raceStatus)
-      console.log("Session status received:", data); 
+      console.log("Session status received:", data);
     });
-    
+
 
     return () => {
       socket.off("sessionDataUpdate");
       socket.off("raceUpdate");
-      socket.disconnect(); 
+      socket.disconnect();
     };
-  }, []); 
+  }, []);
 
     const logLap = (carNumber) => {
     const timestamp = Date.now()
@@ -101,7 +97,7 @@ export default function LapLineTracker(){
     socket.emit('logLap', {sessionId, carNumber, timestamp});
     console.log(`Lap recorded for car ${carNumber}`);
     };
-  
+
   return (
 
     <div className={styles.bodyWrapper}>
@@ -110,10 +106,10 @@ export default function LapLineTracker(){
       <h2 className={styles.h3}>Race status: {raceStatus}</h2>
       <div className={`${styles.carButtonsContainer} ${raceStatus !== 'active' ? styles.disabledContainer : ''}`}>
         {cars.map((car) => (
-          <button 
+          <button
             key={car}
             onClick={()  => { console.log(`Button for car ${car} clicked`); logLap(car); }}
-            className={`${styles.carButton} ${raceMode === 'finish' ? styles.disabled : ''}`} 
+            className={`${styles.carButton} ${raceMode === 'finish' ? styles.disabled : ''}`}
             disabled={raceMode === 'finish'} // Disable button functionality when raceMode is 'finish'
             >
             {car}
