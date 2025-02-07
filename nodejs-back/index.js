@@ -10,7 +10,6 @@ import cors from "cors";
 import { setLapTracker } from "./routes/lap-tracker.js";
 import { setLeaderboard } from "./routes/leaderboard.js";
 import raceRoutes from "./routes/races.js";
-import { sessions, drivers, laps } from "./data.js";
 import raceSessionsRouter, { setSocketIO } from "./routes/raceSessions.js";
 
 dotenv.config();
@@ -51,7 +50,7 @@ setLeaderboard(io);
 setLapTracker(io);
 setSocketIO(io);
 
-// Restore active race timers from sessions in DB
+// Restore active race timers from sessions in the DB.
 DB.all(
   `SELECT session_id, race_start_time, race_duration FROM sessions WHERE race_status = 'active'`,
   [],
@@ -68,7 +67,7 @@ DB.all(
         console.log(
           `Restoring timer for session ${session_id} with ${remainingTime}s remaining`
         );
-        const timer = setInterval(() => {
+        const timerInterval = setInterval(() => {
           const elapsedTime = Math.floor((Date.now() - race_start_time) / 1000);
           const remainingTime = Math.max(race_duration - elapsedTime, 0);
           io.emit("sessionDataUpdate", {
@@ -77,7 +76,7 @@ DB.all(
           });
           if (remainingTime <= 0) {
             console.log(`Race ended for session ${session_id}`);
-            clearInterval(timer);
+            clearInterval(timerInterval);
             const raceEndTime = Date.now();
             DB.run(
               `UPDATE sessions SET race_status = ?, race_end_time = ? WHERE session_id = ?`,
@@ -137,6 +136,7 @@ function startTimer(sessionId, raceStartTime, raceDuration) {
   return timer;
 }
 
+// Socket middleware to authenticate connections.
 io.use((socket, next) => {
   const route = socket.handshake.query.route;
   if (route === "leaderboard") {
@@ -245,10 +245,12 @@ io.on("connection", (socket) => {
       );
     }
   });
+
   socket.on("announceNextRace", (race) => {
     console.log("announceNextRace received:", race);
     io.emit("announceNextRace", race);
   });
+
   socket.on("startRace", ({ sessionId }) => {
     const raceStartTime = Date.now();
     const raceDuration = process.env.NODE_ENV === "dev" ? 60 : 600;
@@ -696,3 +698,5 @@ app.delete("/api/laps/:id", (req, res) => {
     res.status(500).send({ error: error.message });
   }
 });
+
+export default app;
