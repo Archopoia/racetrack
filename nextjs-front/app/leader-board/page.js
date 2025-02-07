@@ -18,13 +18,16 @@ const [remainingTime, setRemainingTime] = useState(0);
 const [isFullscreen, setIsFullscreen] = useState(false);
 
 useEffect (() => {
+
     
-    socket.emit("getLeaderboard");
     
     socket.on('leaderboardUpdate', (data) => {
         console.log('Leaderboard data recieved', data);
         setLeaderboard(data);
     });
+    
+    socket.emit("getLeaderboard");
+
     socket.on('lapLogged', () => {
         console.log("Lap logged in DB")
     })
@@ -36,8 +39,9 @@ useEffect (() => {
     });
 
     return () => {
-        socket.off('leaderboard-update');
+        socket.off('leaderboardUpdate');
         socket.off('sessionDataUpdate');
+        socket.off('lapLogged');
         socket.disconnect();
     };
 }, []);
