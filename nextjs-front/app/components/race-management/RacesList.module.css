@@ -202,3 +202,7 @@
   transform: scale(1.05);
   background: #c9302c;
 }
+
+.activeSession {
+  background-color: rgba(255, 0, 0, 0.1);
+}

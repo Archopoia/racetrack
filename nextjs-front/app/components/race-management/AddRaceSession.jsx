@@ -7,14 +7,9 @@ import styles from './AddRaceSession.module.css';
 export default function AddRaceSession() {
   const [drivers, setDrivers] = useState([]);
   const [driverName, setDriverName] = useState('');
-  const [sessionData, setSessionData] = useState({
-    session_id: '',
-    session_status: '',
-    race_mode: ''
-  });
-
   const addRace = useRaceStore((state) => state.addRace);
 
+  // Add a new driver
   const addDriver = () => {
     if (!driverName.trim()) {
       alert('Driver name cannot be empty 😠');
@@ -37,37 +32,67 @@ export default function AddRaceSession() {
       return;
     }
     const newDriver = {
-      driver_id: Math.random().toString(36).substr(2, 9),
       driver_name: driverName.trim(),
-      driver_car: parsedCar
+      driver_car: parsedCar,
     };
     setDrivers([...drivers, newDriver]);
     setDriverName('');
+  };
+
+  const removeDriver = (index) => {
+    setDrivers(drivers.filter((_, i) => i !== index));
+  };
+
+  const renameDriver = (index) => {
+    const current = drivers[index];
+    const newName = prompt("Enter new driver name:", current.driver_name);
+    if (newName && newName.trim() !== "") {
+      if (drivers.some((d, i) => i !== index && d.driver_name.toLowerCase() === newName.trim().toLowerCase())) {
+        alert("Driver name must be unique!");
+        return;
+      }
+      const updatedDrivers = [...drivers];
+      updatedDrivers[index].driver_name = newName.trim();
+      setDrivers(updatedDrivers);
+    }
+  };
+
+  const changeDriverNumber = (index) => {
+    const current = drivers[index];
+    const newCarStr = prompt("Enter new car number (1-8):", current.driver_car);
+    const newCar = parseInt(newCarStr, 10);
+    if (isNaN(newCar) || newCar < 1 || newCar > 8) {
+      alert("Please enter a valid car number (1-8).");
+      return;
+    }
+    if (drivers.some((d, i) => i !== index && d.driver_car === newCar)) {
+      alert(`Car #${newCar} is already assigned.`);
+      return;
+    }
+    const updatedDrivers = [...drivers];
+    updatedDrivers[index].driver_car = newCar;
+    setDrivers(updatedDrivers);
   };
 
   const handleCreateRaceSession = async (e) => {
     e.preventDefault();
     const currentTime = new Date().toISOString();
     const body = {
-      session_id: sessionData.session_id,
-      session_status: sessionData.session_status,
-      race_mode: sessionData.race_mode,
       session_start_time: currentTime,
-      drivers
+      drivers,
     };
     try {
       const res = await fetch(`${process.env.NEXT_PUBLIC_API_URL}/api/race-sessions`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify(body)
+        body: JSON.stringify(body),
       });
       if (!res.ok) {
         throw new Error('Failed to create race session');
       }
       const newRace = await res.json();
       addRace(newRace);
-      socket.emit('race:created', newRace);
-      setSessionData({ session_id: '', session_status: '', race_mode: '' });
+      socket.emit('raceSessionCreated', newRace);
       setDrivers([]);
     } catch (err) {
       console.error('Failed to create race:', err);
@@ -82,63 +107,33 @@ export default function AddRaceSession() {
         <div className={styles.group}>
           <label className={styles.label}>Driver Name:&nbsp;</label>
           <input
-            className={styles.input}
+            id="driverName"
+            type="text"
             value={driverName}
             onChange={(e) => setDriverName(e.target.value)}
+            className={styles.inputField}
+            placeholder="Enter driver name"
           />
           <button type="button" className={styles.addBtn} onClick={addDriver}>
             ➕ Add Driver
           </button>
         </div>
         <ul className={styles.driverList}>
-          {drivers.map((d) => (
-            <li key={d.driver_id}>
+          {drivers.map((d, index) => (
+            <li key={index}>
               {d.driver_name} (Car #{d.driver_car} 🚗)
+              <button type="button" onClick={() => renameDriver(index)}>
+                ✏️
+              </button>
+              <button type="button" onClick={() => changeDriverNumber(index)}>
+                🔢
+              </button>
+              <button type="button" onClick={() => removeDriver(index)}>
+                🗑️
+              </button>
             </li>
           ))}
         </ul>
-        <div className={styles.group}>
-          <label className={styles.label}>Session ID:&nbsp;</label>
-          <input
-            className={styles.input}
-            value={sessionData.session_id}
-            onChange={(e) =>
-              setSessionData({ ...sessionData, session_id: e.target.value })
-            }
-            placeholder="ID must be an integer"
-          />
-        </div>
-        <div className={styles.group}>
-          <label className={styles.label}>Session Status:&nbsp;</label>
-          <select
-            className={styles.select}
-            value={sessionData.session_status}
-            onChange={(e) =>
-              setSessionData({ ...sessionData, session_status: e.target.value })
-            }
-          >
-            <option value="">Select status</option>
-            <option value="upcoming">Upcoming</option>
-            <option value="current">Current</option>
-            <option value="completed">Completed</option>
-          </select>
-        </div>
-        <div className={styles.group}>
-          <label className={styles.label}>Race Mode:&nbsp;</label>
-          <select
-            className={styles.select}
-            value={sessionData.race_mode}
-            onChange={(e) =>
-              setSessionData({ ...sessionData, race_mode: e.target.value })
-            }
-          >
-            <option value="">Select race mode</option>
-            <option value="safe">Safe: No flag 🟢</option>
-            <option value="hazard">Hazard: Yellow flag 🟡</option>
-            <option value="danger">Danger: Red flag 🔴</option>
-            <option value="finish">Finish: Chequered flag ⚫️</option>
-          </select>
-        </div>
         <button type="submit" className={styles.submitBtn} disabled={drivers.length === 0}>
           Create Race Session
         </button>

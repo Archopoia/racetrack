@@ -11,9 +11,17 @@ import { setLapTracker } from "./routes/lap-tracker.js";
 import { setLeaderboard } from "./routes/leaderboard.js";
 import raceRoutes from "./routes/races.js";
 import raceSessionsRouter, { setSocketIO } from "./routes/raceSessions.js";
-import { raceUpdate } from "./routes/lap-tracker.js";
 
 dotenv.config();
+
+// ---------- ENVIRONMENT VARIABLE CHECK -----------
+const REQUIRED_ENV_VARS = ["JWT_SECRET", "RECEPTIONIST_KEY", "SECURITY_KEY", "TRACKER_KEY"];
+const missingVars = REQUIRED_ENV_VARS.filter(varName => !process.env[varName]);
+if (missingVars.length > 0) {
+  console.error(`❌ ERROR: Missing required environment variables: ${missingVars.join(", ")}`);
+  process.exit(1);
+}
+// ----------------------------------------------------
 
 const app = express();
 const httpServer = createServer(app);
@@ -29,7 +37,6 @@ const io = new Server(httpServer, {
 const PORT = process.env.PORT || 3001;
 let timer;
 
-// Standard middleware
 app.use(
   cors({
     origin: process.env.FRONTEND_URL,
@@ -51,7 +58,6 @@ setLeaderboard(io);
 setLapTracker(io);
 setSocketIO(io);
 
-// Restore active race timers from sessions in the DB.
 DB.all(
   `SELECT session_id, race_start_time, race_duration FROM sessions WHERE race_status = 'active'`,
   [],
@@ -65,17 +71,12 @@ DB.all(
       const elapsedTime = Math.floor((Date.now() - race_start_time) / 1000);
       const remainingTime = Math.max(race_duration - elapsedTime, 0);
       if (remainingTime > 0) {
-        console.log(
-          `Restoring timer for session ${session_id} with ${remainingTime}s remaining`
-        );
+        console.log(`Restoring timer for session ${session_id} with ${remainingTime}s remaining`);
         const timerInterval = setInterval(() => {
-          const elapsedTime = Math.floor((Date.now() - race_start_time) / 1000);
-          const remainingTime = Math.max(race_duration - elapsedTime, 0);
-          io.emit("sessionDataUpdate", {
-            sessionId: session_id,
-            remainingTime,
-          });
-          if (remainingTime <= 0) {
+          const elapsed = Math.floor((Date.now() - race_start_time) / 1000);
+          const remaining = Math.max(race_duration - elapsed, 0);
+          io.emit("sessionDataUpdate", { sessionId: session_id, remainingTime: remaining });
+          if (remaining <= 0) {
             console.log(`Race ended for session ${session_id}`);
             clearInterval(timerInterval);
             const raceEndTime = Date.now();
@@ -84,11 +85,7 @@ DB.all(
               ["inactive", raceEndTime, session_id],
               (err) => {
                 if (!err) {
-                  io.emit("sessionDataUpdate", {
-                    sessionId: session_id,
-                    raceStatus: "inactive",
-                    raceEndTime,
-                  });
+                  io.emit("sessionDataUpdate", { sessionId: session_id, raceStatus: "inactive", raceEndTime });
                 }
               }
             );
@@ -96,10 +93,7 @@ DB.all(
         }, 1000);
       } else {
         console.log(`Session ${session_id} already completed.`);
-        DB.run(
-          `UPDATE sessions SET race_status = 'inactive' WHERE session_id = ?`,
-          [session_id]
-        );
+        DB.run(`UPDATE sessions SET race_status = 'inactive' WHERE session_id = ?`, [session_id]);
       }
     });
   }
@@ -110,11 +104,11 @@ function startTimer(sessionId, raceStartTime, raceDuration) {
     clearInterval(timer);
   }
   timer = setInterval(() => {
-    const elapsedTime = Math.floor((Date.now() - raceStartTime) / 1000);
-    const remainingTime = Math.max(raceDuration - elapsedTime, 0);
-    io.emit("sessionDataUpdate", { sessionId, remainingTime });
-    console.log("Timer: " + remainingTime);
-    if (remainingTime <= 0) {
+    const elapsed = Math.floor((Date.now() - raceStartTime) / 1000);
+    const remaining = Math.max(raceDuration - elapsed, 0);
+    io.emit("sessionDataUpdate", { sessionId, remainingTime: remaining });
+    console.log("Timer: " + remaining);
+    if (remaining <= 0) {
       console.log("Race ended!");
       clearInterval(timer);
       const raceEndTime = Date.now();
@@ -125,8 +119,8 @@ function startTimer(sessionId, raceStartTime, raceDuration) {
           if (!err) {
             io.emit("sessionDataUpdate", {
               sessionId,
-              raceStatus: "inactive",
               raceMode: "finish",
+              raceStatus: "inactive",
               raceEndTime,
             });
           }
@@ -137,17 +131,14 @@ function startTimer(sessionId, raceStartTime, raceDuration) {
   return timer;
 }
 
-// Socket middleware to authenticate connections.
 io.use((socket, next) => {
   const route = socket.handshake.query.route;
   if (route === "leaderboard") {
     console.log("✔️ WebSocket connection accepted without token (public route).");
     return next();
   }
-  const token =
-    socket.handshake.auth?.token ||
-    (socket.handshake.headers.cookie &&
-      socket.handshake.headers.cookie.split("token=")[1]);
+  const token = socket.handshake.auth?.token ||
+    (socket.handshake.headers.cookie && socket.handshake.headers.cookie.split("token=")[1]);
   if (!token) {
     console.log("No token provided, rejecting WebSocket connection.");
     next(new Error("Authentication error"));
@@ -166,16 +157,44 @@ io.use((socket, next) => {
 });
 
 io.on("connection", (socket) => {
-  socket.on("getAllSessionIds", () => {
-    const sessionIdsQuery = `SELECT session_id FROM sessions`;
-    DB.all(sessionIdsQuery, (sessionIdsErr, sessionIds) => {
-      if (sessionIdsErr) {
-        console.error("Error fetching getAllSessionIds:", sessionIdsErr);
-        socket.emit("getAllSessionIds", { error: "Failed to fetch getAllSessionIds" });
+  socket.on("getAllSessions", () => {
+    const sql = "SELECT * FROM sessions";
+    DB.all(sql, [], (err, rows) => {
+      if (err) {
+        console.error("Error fetching sessions:", err);
+        socket.emit("updateSessions", []);
         return;
       }
-      console.log(sessionIds);
-      socket.emit("updateSessionIds", { allSessionIds: sessionIds });
+      Promise.all(rows.map(session => {
+        return new Promise((resolve, reject) => {
+          DB.all("SELECT * FROM drivers WHERE session_id = ?", [session.session_id], (err, driverRows) => {
+            if (err) return reject(err);
+            session.drivers = driverRows || [];
+            resolve(session);
+          });
+        });
+      }))
+        .then(sessionsWithDrivers => {
+          socket.emit("updateSessions", sessionsWithDrivers);
+          io.emit("updateSessions", sessionsWithDrivers);
+        })
+        .catch(err => {
+          console.error("Error fetching drivers for sessions:", err);
+          socket.emit("updateSessions", rows);
+        });
+    });
+  });
+
+  socket.on("getAllSessionIds", () => {
+    const sql = `SELECT session_id FROM sessions`;
+    DB.all(sql, (err, rows) => {
+      if (err) {
+        console.error("Error fetching session ids:", err);
+        socket.emit("updateSessionIds", { error: "Failed to fetch session ids" });
+        return;
+      }
+      console.log(rows);
+      socket.emit("updateSessionIds", { allSessionIds: rows });
     });
   });
 
@@ -187,7 +206,7 @@ io.on("connection", (socket) => {
           socket.emit("sessionData", null);
           return;
         }
-        const smallestSessionId = Math.min(...sessionIds.map((session) => session.session_id));
+        const smallestSessionId = Math.min(...sessionIds.map(s => s.session_id));
         fetchSessionData(smallestSessionId);
       });
     } else {
@@ -202,7 +221,7 @@ io.on("connection", (socket) => {
       };
       DB.get(
         `SELECT session_status, race_status, race_mode, session_start_time, session_end_time,
-         race_start_time, race_end_time, race_duration, remaining_time, winner_driver_id
+                race_start_time, race_end_time, race_duration, remaining_time, winner_driver_id
          FROM sessions WHERE session_id = ?`,
         [sessionId],
         (err, row) => {
@@ -234,17 +253,34 @@ io.on("connection", (socket) => {
       DB.all(
         `SELECT * FROM drivers WHERE session_id = ?`,
         [sessionId],
-        (driversErr, driversRows) => {
-          if (driversErr) {
-            console.error("Error fetching drivers data:", driversErr);
+        (err, rows) => {
+          if (err) {
+            console.error("Error fetching drivers data:", err);
             socket.emit("driversData", { error: "Failed to fetch drivers data" });
             return;
           }
-          driversData = driversRows || [];
+          driversData = rows || [];
           tryEmitData();
         }
       );
     }
+  });
+
+  socket.on("race:deleted", (sessionId) => {
+    console.log(`Received request to delete session: ${sessionId}`);
+    DB.run(`DELETE FROM sessions WHERE session_id = ?`, [sessionId], function (err) {
+      if (err) {
+        console.error("Error deleting session:", err.message);
+        return;
+      }
+      if (this.changes > 0) {
+        console.log(`Session ${sessionId} deleted successfully.`);
+        io.emit("getAllSessions");
+        io.emit("raceSessionDeleted", sessionId);
+      } else {
+        console.warn(`No session found with id ${sessionId}`);
+      }
+    });
   });
 
   socket.on("announceNextRace", (race) => {
@@ -255,22 +291,14 @@ io.on("connection", (socket) => {
   socket.on("startRace", ({ sessionId }) => {
     const raceStartTime = Date.now();
     const raceDuration = process.env.NODE_ENV === "dev" ? 60 : 600;
-    console.log("-----------------------------");
-    console.log("raceDuration: " + raceDuration);
+    console.log("Race start event received for session:", sessionId);
     DB.run(
       `UPDATE sessions SET race_status = ?, race_mode = ?, race_start_time = ?, race_duration = ? WHERE session_id = ?`,
       ["active", "safe", raceStartTime, raceDuration, sessionId],
       (err) => {
         if (!err) {
-          io.emit("sessionDataUpdate", {
-            sessionId,
-            raceStatus: "active",
-            raceMode: "safe",
-            raceDuration,
-            raceStartTime,
-          });
+          io.emit("sessionDataUpdate", { sessionId, raceStatus: "active", raceMode: "safe", raceDuration, raceStartTime });
           startTimer(sessionId, raceStartTime, raceDuration);
-          raceUpdate(sessionId, io);
         } else {
           console.error("Error starting race:", err);
         }
@@ -293,23 +321,16 @@ io.on("connection", (socket) => {
   });
 
   socket.on("endRace", ({ sessionId }) => {
-    console.log("endRace called");
-    console.log("Timer: " + timer);
+    console.log("endRace called for session:", sessionId);
     if (timer) {
       clearInterval(timer);
-      console.log("Timer manually ended for session:", sessionId);
       const raceEndTime = Date.now();
       DB.run(
         `UPDATE sessions SET race_status = ?, race_mode = ?, race_end_time = ? WHERE session_id = ?`,
         ["inactive", "finish", raceEndTime, sessionId],
         (err) => {
           if (!err) {
-            io.emit("sessionDataUpdate", {
-              sessionId,
-              raceMode: "finish",
-              raceStatus: "inactive",
-              raceEndTime,
-            });
+            io.emit("sessionDataUpdate", { sessionId, raceMode: "finish", raceStatus: "inactive", raceEndTime });
           }
         }
       );
@@ -319,11 +340,29 @@ io.on("connection", (socket) => {
   socket.on("endSession", ({ sessionId }) => {
     const sessionEndTime = Date.now();
     DB.run(
-      `UPDATE sessions SET session_status = ?, session_end_time = ? WHERE session_id = ?`,
-      ["inactive", sessionEndTime, sessionId],
-      (err) => {
+      `UPDATE sessions SET session_status = 'inactive', session_end_time = ? WHERE session_id = ?`,
+      [sessionEndTime, sessionId],
+      function (err) {
         if (!err) {
           io.emit("sessionDataUpdate", { sessionId, sessionStatus: "inactive", sessionEndTime });
+          DB.get(
+            `SELECT session_id FROM sessions WHERE session_status = 'pending' ORDER BY session_id ASC LIMIT 1`,
+            [],
+            (err, row) => {
+              if (!err && row) {
+                const nextSessionId = row.session_id;
+                DB.run(
+                  `UPDATE sessions SET session_status = 'active' WHERE session_id = ?`,
+                  [nextSessionId],
+                  (err) => {
+                    if (!err) {
+                      io.emit("sessionDataUpdate", { sessionId: nextSessionId, sessionStatus: "active" });
+                    }
+                  }
+                );
+              }
+            }
+          );
         }
       }
     );
@@ -342,14 +381,12 @@ app.get("/", (req, res) => {
   res.status(200).send("Yay, Nodejs server is online!");
 });
 
-// Additional API routes (Sessions, Drivers, Laps)
-
+// --- Additional API endpoints for initial data loading ---
 // Sessions API
 app.get("/api/sessions", (req, res) => {
   res.set("content-type", "application/json");
   const sql = "SELECT * FROM sessions";
   let data = { sessions: [] };
-
   try {
     DB.all(sql, [], (err, rows) => {
       if (err) {
@@ -394,7 +431,6 @@ app.post("/api/sessions", (req, res) => {
       winner_driver_id
     ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`;
   let newId;
-
   try {
     DB.run(
       sql,
@@ -430,7 +466,6 @@ app.patch("/api/sessions/:id", (req, res) => {
   const fields = Object.keys(req.body);
   const updates = fields.map((field) => `${field} = ?`).join(", ");
   const sql = `UPDATE sessions SET ${updates} WHERE session_id = ?`;
-
   try {
     DB.run(
       sql,
@@ -455,7 +490,6 @@ app.patch("/api/sessions/:id", (req, res) => {
 app.delete("/api/sessions/:id", (req, res) => {
   const sessionId = req.params.id;
   const sql = "DELETE FROM sessions WHERE session_id = ?";
-
   try {
     DB.run(sql, [sessionId], function (err) {
       if (err) {
@@ -478,7 +512,6 @@ app.get("/api/drivers", (req, res) => {
   res.set("content-type", "application/json");
   const sql = "SELECT * FROM drivers";
   let data = { drivers: [] };
-
   try {
     DB.all(sql, [], (err, rows) => {
       if (err) {
@@ -514,7 +547,6 @@ app.post("/api/drivers", (req, res) => {
       fastest_lap_id,
       session_id
     ) VALUES (?, ?, ?, ?, ?, ?)`;
-
   try {
     DB.run(
       sql,
@@ -545,7 +577,6 @@ app.patch("/api/drivers/:id", (req, res) => {
   const fields = Object.keys(req.body);
   const updates = fields.map((field) => `${field} = ?`).join(", ");
   const sql = `UPDATE drivers SET ${updates} WHERE driver_id = ?`;
-
   try {
     DB.run(
       sql,
@@ -570,7 +601,6 @@ app.patch("/api/drivers/:id", (req, res) => {
 app.delete("/api/drivers/:id", (req, res) => {
   const driverId = req.params.id;
   const sql = "DELETE FROM drivers WHERE driver_id = ?";
-
   try {
     DB.run(sql, [driverId], function (err) {
       if (err) {
@@ -593,7 +623,6 @@ app.get("/api/laps", (req, res) => {
   res.set("content-type", "application/json");
   const sql = "SELECT * FROM laps";
   let data = { laps: [] };
-
   try {
     DB.all(sql, [], (err, rows) => {
       if (err) {
@@ -628,7 +657,6 @@ app.post("/api/laps", (req, res) => {
       driver_id,
       session_id
     ) VALUES (?, ?, ?, ?, ?)`;
-
   try {
     DB.run(
       sql,
@@ -658,7 +686,6 @@ app.patch("/api/laps/:id", (req, res) => {
   const fields = Object.keys(req.body);
   const updates = fields.map((field) => `${field} = ?`).join(", ");
   const sql = `UPDATE laps SET ${updates} WHERE lap_id = ?`;
-
   try {
     DB.run(
       sql,
@@ -683,7 +710,6 @@ app.patch("/api/laps/:id", (req, res) => {
 app.delete("/api/laps/:id", (req, res) => {
   const lapId = req.params.id;
   const sql = "DELETE FROM laps WHERE lap_id = ?";
-
   try {
     DB.run(sql, [lapId], function (err) {
       if (err) {
