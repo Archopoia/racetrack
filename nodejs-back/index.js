@@ -15,10 +15,21 @@ import raceSessionsRouter, { setSocketIO } from "./routes/raceSessions.js";
 dotenv.config();
 
 // ---------- ENVIRONMENT VARIABLE CHECK -----------
-const REQUIRED_ENV_VARS = ["JWT_SECRET", "RECEPTIONIST_KEY", "SECURITY_KEY", "TRACKER_KEY"];
-const missingVars = REQUIRED_ENV_VARS.filter(varName => !process.env[varName]);
+const REQUIRED_ENV_VARS = [
+  "JWT_SECRET",
+  "RECEPTIONIST_KEY",
+  "SECURITY_KEY",
+  "TRACKER_KEY",
+];
+const missingVars = REQUIRED_ENV_VARS.filter(
+  (varName) => !process.env[varName]
+);
 if (missingVars.length > 0) {
-  console.error(`❌ ERROR: Missing required environment variables: ${missingVars.join(", ")}`);
+  console.error(
+    `❌ ERROR: Missing required environment variables: ${missingVars.join(
+      ", "
+    )}`
+  );
   process.exit(1);
 }
 // ----------------------------------------------------
@@ -71,11 +82,16 @@ DB.all(
       const elapsedTime = Math.floor((Date.now() - race_start_time) / 1000);
       const remainingTime = Math.max(race_duration - elapsedTime, 0);
       if (remainingTime > 0) {
-        console.log(`Restoring timer for session ${session_id} with ${remainingTime}s remaining`);
+        console.log(
+          `Restoring timer for session ${session_id} with ${remainingTime}s remaining`
+        );
         const timerInterval = setInterval(() => {
           const elapsed = Math.floor((Date.now() - race_start_time) / 1000);
           const remaining = Math.max(race_duration - elapsed, 0);
-          io.emit("sessionDataUpdate", { sessionId: session_id, remainingTime: remaining });
+          io.emit("sessionDataUpdate", {
+            sessionId: session_id,
+            remainingTime: remaining,
+          });
           if (remaining <= 0) {
             console.log(`Race ended for session ${session_id}`);
             clearInterval(timerInterval);
@@ -85,7 +101,11 @@ DB.all(
               ["inactive", raceEndTime, session_id],
               (err) => {
                 if (!err) {
-                  io.emit("sessionDataUpdate", { sessionId: session_id, raceStatus: "inactive", raceEndTime });
+                  io.emit("sessionDataUpdate", {
+                    sessionId: session_id,
+                    raceStatus: "inactive",
+                    raceEndTime,
+                  });
                 }
               }
             );
@@ -93,7 +113,10 @@ DB.all(
         }, 1000);
       } else {
         console.log(`Session ${session_id} already completed.`);
-        DB.run(`UPDATE sessions SET race_status = 'inactive' WHERE session_id = ?`, [session_id]);
+        DB.run(
+          `UPDATE sessions SET race_status = 'inactive' WHERE session_id = ?`,
+          [session_id]
+        );
       }
     });
   }
@@ -131,14 +154,23 @@ function startTimer(sessionId, raceStartTime, raceDuration) {
   return timer;
 }
 
+// Middleware for socket.io auth
 io.use((socket, next) => {
   const route = socket.handshake.query.route;
-  if (route === "leaderboard") {
-    console.log("✔️ WebSocket connection accepted without token (public route).");
+
+  // Public routes
+  if (route === "leaderboard" || route === "race-flags") {
+    console.log(
+      "✔️ WebSocket connection accepted without token (public route)."
+    );
     return next();
   }
-  const token = socket.handshake.auth?.token ||
-    (socket.handshake.headers.cookie && socket.handshake.headers.cookie.split("token=")[1]);
+
+  // Private routes
+  const token =
+    socket.handshake.auth?.token ||
+    (socket.handshake.headers.cookie &&
+      socket.handshake.headers.cookie.split("token=")[1]);
   if (!token) {
     console.log("No token provided, rejecting WebSocket connection.");
     next(new Error("Authentication error"));
@@ -156,6 +188,7 @@ io.use((socket, next) => {
   });
 });
 
+// Main socket.io logic
 io.on("connection", (socket) => {
   socket.on("getAllSessions", () => {
     const sql = "SELECT * FROM sessions";
@@ -165,20 +198,26 @@ io.on("connection", (socket) => {
         socket.emit("updateSessions", []);
         return;
       }
-      Promise.all(rows.map(session => {
-        return new Promise((resolve, reject) => {
-          DB.all("SELECT * FROM drivers WHERE session_id = ?", [session.session_id], (err, driverRows) => {
-            if (err) return reject(err);
-            session.drivers = driverRows || [];
-            resolve(session);
+      Promise.all(
+        rows.map((session) => {
+          return new Promise((resolve, reject) => {
+            DB.all(
+              "SELECT * FROM drivers WHERE session_id = ?",
+              [session.session_id],
+              (err, driverRows) => {
+                if (err) return reject(err);
+                session.drivers = driverRows || [];
+                resolve(session);
+              }
+            );
           });
-        });
-      }))
-        .then(sessionsWithDrivers => {
+        })
+      )
+        .then((sessionsWithDrivers) => {
           socket.emit("updateSessions", sessionsWithDrivers);
           io.emit("updateSessions", sessionsWithDrivers);
         })
-        .catch(err => {
+        .catch((err) => {
           console.error("Error fetching drivers for sessions:", err);
           socket.emit("updateSessions", rows);
         });
@@ -190,7 +229,9 @@ io.on("connection", (socket) => {
     DB.all(sql, (err, rows) => {
       if (err) {
         console.error("Error fetching session ids:", err);
-        socket.emit("updateSessionIds", { error: "Failed to fetch session ids" });
+        socket.emit("updateSessionIds", {
+          error: "Failed to fetch session ids",
+        });
         return;
       }
       console.log(rows);
@@ -206,7 +247,9 @@ io.on("connection", (socket) => {
           socket.emit("sessionData", null);
           return;
         }
-        const smallestSessionId = Math.min(...sessionIds.map(s => s.session_id));
+        const smallestSessionId = Math.min(
+          ...sessionIds.map((s) => s.session_id)
+        );
         fetchSessionData(smallestSessionId);
       });
     } else {
@@ -256,7 +299,9 @@ io.on("connection", (socket) => {
         (err, rows) => {
           if (err) {
             console.error("Error fetching drivers data:", err);
-            socket.emit("driversData", { error: "Failed to fetch drivers data" });
+            socket.emit("driversData", {
+              error: "Failed to fetch drivers data",
+            });
             return;
           }
           driversData = rows || [];
@@ -268,19 +313,23 @@ io.on("connection", (socket) => {
 
   socket.on("race:deleted", (sessionId) => {
     console.log(`Received request to delete session: ${sessionId}`);
-    DB.run(`DELETE FROM sessions WHERE session_id = ?`, [sessionId], function (err) {
-      if (err) {
-        console.error("Error deleting session:", err.message);
-        return;
+    DB.run(
+      `DELETE FROM sessions WHERE session_id = ?`,
+      [sessionId],
+      function (err) {
+        if (err) {
+          console.error("Error deleting session:", err.message);
+          return;
+        }
+        if (this.changes > 0) {
+          console.log(`Session ${sessionId} deleted successfully.`);
+          io.emit("getAllSessions");
+          io.emit("raceSessionDeleted", sessionId);
+        } else {
+          console.warn(`No session found with id ${sessionId}`);
+        }
       }
-      if (this.changes > 0) {
-        console.log(`Session ${sessionId} deleted successfully.`);
-        io.emit("getAllSessions");
-        io.emit("raceSessionDeleted", sessionId);
-      } else {
-        console.warn(`No session found with id ${sessionId}`);
-      }
-    });
+    );
   });
 
   socket.on("announceNextRace", (race) => {
@@ -297,11 +346,35 @@ io.on("connection", (socket) => {
       ["active", "safe", raceStartTime, raceDuration, sessionId],
       (err) => {
         if (!err) {
-          io.emit("sessionDataUpdate", { sessionId, raceStatus: "active", raceMode: "safe", raceDuration, raceStartTime });
+          io.emit("sessionDataUpdate", {
+            sessionId,
+            raceStatus: "active",
+            raceMode: "safe",
+            raceDuration,
+            raceStartTime,
+          });
           startTimer(sessionId, raceStartTime, raceDuration);
         } else {
           console.error("Error starting race:", err);
         }
+      }
+    );
+  });
+
+  socket.on("getRaceMode", ({ sessionId }) => {
+    DB.get(
+      `SELECT race_mode FROM sessions WHERE session_id = ?`,
+      [sessionId],
+      (err, row) => {
+        if (err) {
+          console.error("Error retrieving race mode:", err);
+          return;
+        }
+        if (!row) {
+          console.error(`No race mode found for sessionId: ${sessionId}`);
+          return;
+        }
+        io.emit("raceMode", { sessionId, raceMode: row.race_mode });
       }
     );
   });
@@ -330,7 +403,12 @@ io.on("connection", (socket) => {
         ["inactive", "finish", raceEndTime, sessionId],
         (err) => {
           if (!err) {
-            io.emit("sessionDataUpdate", { sessionId, raceMode: "finish", raceStatus: "inactive", raceEndTime });
+            io.emit("sessionDataUpdate", {
+              sessionId,
+              raceMode: "finish",
+              raceStatus: "inactive",
+              raceEndTime,
+            });
           }
         }
       );
@@ -344,7 +422,11 @@ io.on("connection", (socket) => {
       [sessionEndTime, sessionId],
       function (err) {
         if (!err) {
-          io.emit("sessionDataUpdate", { sessionId, sessionStatus: "inactive", sessionEndTime });
+          io.emit("sessionDataUpdate", {
+            sessionId,
+            sessionStatus: "inactive",
+            sessionEndTime,
+          });
           DB.get(
             `SELECT session_id FROM sessions WHERE session_status = 'pending' ORDER BY session_id ASC LIMIT 1`,
             [],
@@ -356,7 +438,10 @@ io.on("connection", (socket) => {
                   [nextSessionId],
                   (err) => {
                     if (!err) {
-                      io.emit("sessionDataUpdate", { sessionId: nextSessionId, sessionStatus: "active" });
+                      io.emit("sessionDataUpdate", {
+                        sessionId: nextSessionId,
+                        sessionStatus: "active",
+                      });
                     }
                   }
                 );
