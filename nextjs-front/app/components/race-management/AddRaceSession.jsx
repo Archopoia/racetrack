@@ -74,30 +74,23 @@ export default function AddRaceSession() {
     setDrivers(updatedDrivers);
   };
 
-  const handleCreateRaceSession = async (e) => {
+  const handleCreateRaceSession = (e) => {
     e.preventDefault();
     const currentTime = new Date().toISOString();
     const body = {
       session_start_time: currentTime,
       drivers,
     };
-    try {
-      const res = await fetch(`${process.env.NEXT_PUBLIC_API_URL}/api/race-sessions`, {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify(body),
-      });
-      if (!res.ok) {
-        throw new Error('Failed to create race session');
+    // Emit a socket event to create the race session and log the response.
+    socket.emit('createRaceSession', body, (response) => {
+      console.log('Response from createRaceSession:', response);
+      if (response.error) {
+        alert(`Failed to create race session: ${response.error}`);
+      } else {
+        addRace(response);
+        setDrivers([]);
       }
-      const newRace = await res.json();
-      addRace(newRace);
-      socket.emit('raceSessionCreated', newRace);
-      setDrivers([]);
-    } catch (err) {
-      console.error('Failed to create race:', err);
-      alert(err.message);
-    }
+    });
   };
 
   return (

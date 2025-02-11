@@ -191,6 +191,7 @@ io.use((socket, next) => {
 
 // Main socket.io logic
 io.on("connection", (socket) => {
+  // READ all sessions
   socket.on("getAllSessions", () => {
     const sql = "SELECT * FROM sessions";
     DB.all(sql, [], (err, rows) => {
@@ -312,25 +313,198 @@ io.on("connection", (socket) => {
     }
   });
 
-  socket.on("race:deleted", (sessionId) => {
-    console.log(`Received request to delete session: ${sessionId}`);
-    DB.run(
-      `DELETE FROM sessions WHERE session_id = ?`,
-      [sessionId],
-      function (err) {
+  // --- NEW: CREATE race session over Socket.IO ---
+  socket.on("createRaceSession", (data, callback) => {
+    console.log('createRaceSession event received with data:', data);
+    const { session_start_time, drivers } = data;
+    if (!session_start_time) {
+      if (callback) callback({ error: "Invalid input: session_start_time is required" });
+      return;
+    }
+    DB.get(
+      `SELECT COUNT(*) as count FROM sessions WHERE session_status = 'active'`,
+      [],
+      (err, row) => {
         if (err) {
-          console.error("Error deleting session:", err.message);
+          if (callback) callback({ error: err.message });
           return;
         }
-        if (this.changes > 0) {
-          console.log(`Session ${sessionId} deleted successfully.`);
-          io.emit("getAllSessions");
-          io.emit("raceSessionDeleted", sessionId);
-        } else {
-          console.warn(`No session found with id ${sessionId}`);
-        }
+        const newStatus = row.count === 0 ? "active" : "inactive";
+        const newRaceMode = "danger"; // Default race mode
+        const sql = `INSERT INTO sessions (
+          session_status,
+          race_status,
+          race_mode,
+          session_start_time,
+          session_end_time,
+          race_start_time,
+          race_end_time,
+          race_duration,
+          remaining_time,
+          winner_driver_id
+        ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`;
+        const params = [
+          newStatus,
+          "inactive",
+          newRaceMode,
+          session_start_time,
+          null,
+          null,
+          null,
+          null,
+          null,
+          null,
+        ];
+        DB.run(sql, params, function (err) {
+          if (err) {
+            if (callback) callback({ error: err.message });
+            return;
+          }
+          const newSessionId = this.lastID;
+          if (drivers && Array.isArray(drivers) && drivers.length > 0) {
+            DB.serialize(() => {
+              DB.run("BEGIN TRANSACTION");
+              let errorOccurred = false;
+              const insertDriverQuery = `INSERT INTO drivers (driver_name, driver_car, in_pit, total_laps, fastest_lap_id, session_id) VALUES (?, ?, ?, ?, ?, ?)`;
+              drivers.forEach((driver) => {
+                DB.run(insertDriverQuery, [driver.driver_name, driver.driver_car, 0, 0, null, newSessionId], (err) => {
+                  if (err && !errorOccurred) {
+                    errorOccurred = true;
+                    DB.run("ROLLBACK");
+                    if (callback) callback({ error: err.message });
+                  }
+                });
+              });
+              DB.run("COMMIT", (commitErr) => {
+                if (commitErr) {
+                  if (callback) callback({ error: commitErr.message });
+                  return;
+                }
+                DB.get(`SELECT * FROM sessions WHERE session_id = ?`, [newSessionId], (err, sessionRow) => {
+                  if (err) {
+                    if (callback) callback({ error: err.message });
+                    return;
+                  }
+                  DB.all(`SELECT * FROM drivers WHERE session_id = ?`, [newSessionId], (err, driverRows) => {
+                    if (err) {
+                      sessionRow.drivers = [];
+                    } else {
+                      sessionRow.drivers = driverRows || [];
+                    }
+                    io.emit("raceSessionCreated", sessionRow);
+                    if (callback) callback(sessionRow);
+                  });
+                });
+              });
+            });
+          } else {
+            DB.get(`SELECT * FROM sessions WHERE session_id = ?`, [newSessionId], (err, sessionRow) => {
+              if (err) {
+                if (callback) callback({ error: err.message });
+                return;
+              }
+              sessionRow.drivers = [];
+              io.emit("raceSessionCreated", sessionRow);
+              if (callback) callback(sessionRow);
+            });
+          }
+        });
       }
     );
+  });
+
+  // --- NEW: UPDATE race session over Socket.IO ---
+  socket.on("updateRaceSession", (data, callback) => {
+    const { session_id, session_status, race_mode, session_start_time, drivers } = data;
+    DB.serialize(() => {
+      DB.run("BEGIN TRANSACTION");
+      let fields = [];
+      let params = [];
+      if (session_status !== undefined) {
+        fields.push("session_status = ?");
+        params.push(session_status);
+      }
+      if (race_mode !== undefined) {
+        fields.push("race_mode = ?");
+        params.push(race_mode);
+      }
+      if (session_start_time !== undefined) {
+        fields.push("session_start_time = ?");
+        params.push(session_start_time);
+      }
+      if (fields.length > 0) {
+        const sql = `UPDATE sessions SET ${fields.join(", ")} WHERE session_id = ?`;
+        params.push(session_id);
+        DB.run(sql, params, function (err) {
+          if (err) {
+            DB.run("ROLLBACK");
+            if (callback) callback({ error: err.message });
+            return;
+          }
+        });
+      }
+      if (drivers !== undefined) {
+        DB.run(`DELETE FROM drivers WHERE session_id = ?`, [session_id], function (err) {
+          if (err) {
+            DB.run("ROLLBACK");
+            if (callback) callback({ error: err.message });
+            return;
+          }
+        });
+        const insertDriverQuery = `INSERT INTO drivers (driver_name, driver_car, in_pit, total_laps, fastest_lap_id, session_id) VALUES (?, ?, ?, ?, ?, ?)`;
+        let errorOccurred = false;
+        drivers.forEach((driver) => {
+          DB.run(insertDriverQuery, [driver.driver_name, driver.driver_car, 0, 0, null, session_id], function (err) {
+            if (err && !errorOccurred) {
+              errorOccurred = true;
+              DB.run("ROLLBACK");
+              if (callback) callback({ error: err.message });
+            }
+          });
+        });
+      }
+      DB.run("COMMIT", (commitErr) => {
+        if (commitErr) {
+          if (callback) callback({ error: commitErr.message });
+          return;
+        }
+        DB.get(`SELECT * FROM sessions WHERE session_id = ?`, [session_id], (err, sessionRow) => {
+          if (err) {
+            if (callback) callback({ error: err.message });
+            return;
+          }
+          DB.all(`SELECT * FROM drivers WHERE session_id = ?`, [session_id], (err, driverRows) => {
+            if (err) {
+              sessionRow.drivers = [];
+            } else {
+              sessionRow.drivers = driverRows;
+            }
+            io.emit("raceSessionUpdated", sessionRow);
+            if (callback) callback(sessionRow);
+          });
+        });
+      });
+    });
+  });
+
+  // MODIFY: DELETE event now accepts an optional callback.
+  socket.on("race:deleted", (sessionId, callback) => {
+    console.log(`Received request to delete session: ${sessionId}`);
+    DB.run(`DELETE FROM sessions WHERE session_id = ?`, [sessionId], function (err) {
+      if (err) {
+        console.error("Error deleting session:", err.message);
+        if (callback) callback({ error: err.message });
+        return;
+      }
+      if (this.changes === 0) {
+        if (callback) callback({ error: "Session not found" });
+        return;
+      }
+      console.log(`Session ${sessionId} deleted successfully.`);
+      io.emit("getAllSessions");
+      io.emit("raceSessionDeleted", sessionId);
+      if (callback) callback({ success: true, message: `Session ${sessionId} deleted.` });
+    });
   });
 
   socket.on("announceNextRace", (race) => {
@@ -469,7 +643,7 @@ app.get("/", (req, res) => {
 });
 
 // --- Additional API endpoints for initial data loading ---
-// Sessions API
+// (These REST endpoints remain available for legacy clients)
 app.get("/api/sessions", (req, res) => {
   res.set("content-type", "application/json");
   const sql = "SELECT * FROM sessions";
@@ -504,8 +678,8 @@ app.get("/api/sessions", (req, res) => {
 
 app.post("/api/sessions", (req, res) => {
   res.set("content-type", "application/json");
-  const sql = `
-    INSERT INTO sessions (
+  const sql =
+    `INSERT INTO sessions (
       session_status,
       race_status,
       race_mode,
@@ -516,7 +690,7 @@ app.post("/api/sessions", (req, res) => {
       race_duration,
       remaining_time,
       winner_driver_id
-    ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`;
+    ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?);`;
   let newId;
   try {
     DB.run(

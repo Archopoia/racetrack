@@ -35,8 +35,12 @@ export default function RacesList() {
 
   const deleteRace = (raceId) => {
     if (!confirm('Are you sure you want to delete this race?')) return;
-    socket.emit("race:deleted", raceId);
-    setTimeout(() => refreshSessions(), 500);
+    socket.emit("race:deleted", raceId, (response) => {
+      if (response.error) {
+        alert(`Error deleting race: ${response.error}`);
+      }
+      refreshSessions();
+    });
   };
 
   // Enter edit mode only if session is inactive.
@@ -135,29 +139,19 @@ export default function RacesList() {
     }));
   };
 
-  const saveEdit = async (e) => {
+  const saveEdit = (e) => {
     e.preventDefault();
     if (!editingRaceId) return;
-    try {
-      const bodyPayload = { drivers: editFormData.drivers };
-      const response = await fetch(
-        `${process.env.NEXT_PUBLIC_API_URL}/api/race-sessions/${editingRaceId}`,
-        {
-          method: 'PUT',
-          headers: { 'Content-Type': 'application/json' },
-          credentials: 'include',
-          body: JSON.stringify(bodyPayload)
-        }
-      );
-      if (!response.ok) {
-        throw new Error('Failed to update race session');
+    const bodyPayload = { session_id: editingRaceId, drivers: editFormData.drivers };
+    // Emit the update event over Socket.IO.
+    socket.emit('updateRaceSession', bodyPayload, (response) => {
+      if (response.error) {
+        alert(`Failed to update race session: ${response.error}`);
+      } else {
+        setEditingRaceId(null);
+        refreshSessions();
       }
-      setEditingRaceId(null);
-      refreshSessions();
-    } catch (err) {
-      console.error(err);
-      alert('Failed to update race session');
-    }
+    });
   };
 
   const cancelEdit = () => {
