@@ -88,6 +88,9 @@ useEffect(() => {
     };
 }, []);
 
+useEffect(() => {
+    document.title = "Leaderboard"; // Set the page title dynamically
+  }, []);
 
 return (
     <div ref={leaderboardRef} className= {styles.bodyWrapper}>

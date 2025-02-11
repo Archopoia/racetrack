@@ -11,6 +11,7 @@ import { setLapTracker } from "./routes/lap-tracker.js";
 import { setLeaderboard } from "./routes/leaderboard.js";
 import raceRoutes from "./routes/races.js";
 import raceSessionsRouter, { setSocketIO } from "./routes/raceSessions.js";
+import { raceUpdate } from "./routes/lap-tracker.js";
 
 dotenv.config();
 
@@ -159,7 +160,7 @@ io.use((socket, next) => {
   const route = socket.handshake.query.route;
 
   // Public routes
-  if (route === "leaderboard" || route === "race-flags") {
+  if (route === "leaderboard" || route === "race-flags" || route === "race-countdown") {
     console.log(
       "✔️ WebSocket connection accepted without token (public route)."
     );
@@ -354,6 +355,7 @@ io.on("connection", (socket) => {
             raceStartTime,
           });
           startTimer(sessionId, raceStartTime, raceDuration);
+          raceUpdate(sessionId, io);
         } else {
           console.error("Error starting race:", err);
         }

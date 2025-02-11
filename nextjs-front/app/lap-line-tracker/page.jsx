@@ -98,6 +98,10 @@ export default function LapLineTracker(){
     console.log(`Lap recorded for car ${carNumber}`);
     };
 
+    useEffect(() => {
+      document.title = "Lap-Line Observer"; // Set the page title dynamically
+    }, []);
+
   return (
 
     <div className={styles.bodyWrapper}>
