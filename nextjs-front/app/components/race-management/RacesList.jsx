@@ -13,18 +13,28 @@ export default function RacesList() {
     drivers: []
   });
 
-  // Refresh sessions list via Socket.IO.
+  // Function to refresh the sessions list via Socket.IO.
   const refreshSessions = () => {
     socket.emit("getAllSessions");
   };
 
   useEffect(() => {
+    // Initial fetch of sessions.
     refreshSessions();
+
+    // Listen for updates to sessions.
     socket.on("updateSessions", (sessions) => {
       setUpcomingRaces(sessions);
     });
+
+    // NEW: Also listen for sessionDataUpdate events and refresh sessions automatically.
+    socket.on("sessionDataUpdate", () => {
+      refreshSessions();
+    });
+
     return () => {
       socket.off("updateSessions");
+      socket.off("sessionDataUpdate");
     };
   }, [setUpcomingRaces]);
 
