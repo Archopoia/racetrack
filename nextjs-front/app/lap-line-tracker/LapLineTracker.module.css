@@ -104,7 +104,29 @@
 .show {
   display: block;
 }
+.logout {
+  margin: 0;
+  background-color: rgb(255, 255, 255);
+  border: solid black 2px;
+  border-radius: 5px;
+  font-size: 30px;
+  padding: 3px 6px;
+  font-weight: 500;
+  margin-left: auto;
+  margin-top: 0;
+  
+}
 
+.logout:hover {
+  transform: scale(1.05);
+  background-color: #f0f0f0;
+  transition: transform 0.2s ease, background-color 0.2s ease;
+}
+
+.logout:active {
+  transform: scale(0.95);
+  background-color: #e0e0e0;
+}
 /* Portrait mode (2 columns, 4 rows) */
 @media (orientation: portrait) {
   .lap-buttons-container {
