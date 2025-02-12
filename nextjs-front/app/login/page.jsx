@@ -5,6 +5,15 @@ import { useRouter } from "next/navigation";
 import { io } from "socket.io-client";
 import styles from "./Login.module.css";
 
+/**
+ * Login Page
+ *
+ * This page handles user login for different roles (receptionist, security, tracker).
+ * It uses the unified login endpoint to authenticate the user.
+ * Upon a successful login, it stores the JWT in a cookie and localStorage,
+ * and then establishes a Socket.IO connection using that token.
+ * Finally, it redirects the user to the appropriate page based on their role.
+ */
 export default function Login() {
   const [role, setRole] = useState("");
   const [key, setKey] = useState("");
@@ -17,16 +26,18 @@ export default function Login() {
     e.preventDefault();
     setError("");
 
+    // Ensure a role is selected.
     if (!role) {
       setError("Please select a role.");
       return;
     }
 
-    // Always use the unified login endpoint.
+    // Define the login endpoint.
     const endpoint = `${process.env.NEXT_PUBLIC_API_URL}/auth/login`;
     const bodyPayload = { role, key };
 
     try {
+      // Send login request.
       const res = await fetch(endpoint, {
         method: "POST",
         headers: {
@@ -37,27 +48,32 @@ export default function Login() {
       });
 
       if (!res.ok) {
+        // If login fails, show error message.
         const data = await res.json();
         setError(data.message || "Login failed");
         return;
       }
 
+      // On success, get the token.
       const data = await res.json();
+      // Store token in cookie and localStorage.
       document.cookie = `token=${data.token}; path=/; Secure; SameSite=Strict`;
       localStorage.setItem("token", data.token);
 
-      // Establish socket connection AFTER successful login
+      // Establish a Socket.IO connection using the token.
       const socketConnection = io(process.env.NEXT_PUBLIC_API_URL, {
         auth: { token: data.token },
       });
       setSocket(socketConnection);
 
+      // Define redirection paths based on role.
       const redirects = {
         receptionist: "/front-desk",
         security: "/race-control",
         tracker: "/lap-line-tracker",
       };
 
+      // Redirect to the appropriate page.
       if (data.success) {
         setUserRole(data.role);
         window.location.href = redirects[data.role];
@@ -108,7 +124,7 @@ export default function Login() {
             </label>
           </div>
 
-          {/* Access Key */}
+          {/* Access Key Input */}
           <div className={styles.formGroup}>
             <label htmlFor="accessKey" className={styles.label}>
               Access Key:

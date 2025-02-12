@@ -4,15 +4,29 @@ import { useEffect, useState } from 'react';
 import socket from '../lib/socket';
 import styles from './NextRace.module.css';
 
+/**
+ * NextRacePage
+ *
+ * This page displays details about the next race session.
+ * It listens for several Socket.IO events:
+ * - "announceNextRace": to receive a newly announced race.
+ * - "raceSessionUpdated": to receive updates for the current race session.
+ * - "nextRaceChange": to be notified if the next race session changes.
+ *
+ * The page also allows entering full screen mode.
+ */
 export default function NextRacePage() {
+  // State to hold the current next race data.
   const [nextRace, setNextRace] = useState(null);
 
   useEffect(() => {
+    // Handler: When a new race is announced.
     const handleAnnounce = (raceData) => {
       console.log('[NextRace] Announce Next Race:', raceData);
       setNextRace(raceData);
     };
 
+    // Handler: When the current race session is updated.
     const handleUpdated = (updatedSession) => {
       setNextRace((prevRace) => {
         if (prevRace && updatedSession.session_id === prevRace.session_id) {
@@ -23,15 +37,18 @@ export default function NextRacePage() {
       });
     };
 
+    // Handler: When the next race changes.
     const handleNextRaceChange = (subsequentSession) => {
       console.log('[NextRace] Next Race Change:', subsequentSession);
       setNextRace(subsequentSession);
     };
 
+    // Register Socket.IO event listeners.
     socket.on('announceNextRace', handleAnnounce);
     socket.on('raceSessionUpdated', handleUpdated);
     socket.on('nextRaceChange', handleNextRaceChange);
 
+    // Cleanup: remove listeners on component unmount.
     return () => {
       socket.off('announceNextRace', handleAnnounce);
       socket.off('raceSessionUpdated', handleUpdated);
@@ -39,12 +56,14 @@ export default function NextRacePage() {
     };
   }, []);
 
+  // Function to enable full screen mode.
   const goFullScreen = () => {
     if (document.documentElement.requestFullscreen) {
       document.documentElement.requestFullscreen();
     }
   };
 
+  // If no race is announced yet, display a placeholder message.
   if (!nextRace) {
     return (
       <div className={styles.nrContainer}>
@@ -57,11 +76,13 @@ export default function NextRacePage() {
     );
   }
 
+  // Determine if the race has ended based on the session status.
   const raceEnded =
     nextRace.session_status === 'finished' ||
     nextRace.session_status === 'ended' ||
     nextRace.session_status === 'danger';
 
+  // Render the race details and list of drivers.
   return (
     <div className={styles.nrContainer}>
       <button className={`${styles.nrFullScreenBtn} ${styles.topRight}`} onClick={goFullScreen}>
