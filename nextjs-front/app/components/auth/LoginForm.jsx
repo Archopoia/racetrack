@@ -4,6 +4,13 @@ import { useState } from 'react';
 import { useRouter } from 'next/navigation';
 import styles from './LoginForm.module.css';
 
+/**
+ * LoginForm Component
+ *
+ * This component provides a simple login form for the front desk.
+ * It collects the access key, sends it to the server for verification,
+ * and if successful, redirects the user to the front desk admin page.
+ */
 export default function LoginForm() {
   const [key, setKey] = useState('');
   const [error, setError] = useState('');
@@ -16,6 +23,7 @@ export default function LoginForm() {
     setError('');
 
     try {
+      // Send a POST request to the login endpoint for the receptionist.
       const res = await fetch(`${process.env.NEXT_PUBLIC_API_URL}/auth/receptionist`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
@@ -26,9 +34,11 @@ export default function LoginForm() {
       const data = await res.json();
 
       if (data.success) {
+        // On success, redirect to the front desk page.
         router.push('/admin/front-desk');
       } else {
         setError(data.message || 'Invalid key');
+        // Brief pause for UX.
         await new Promise(resolve => setTimeout(resolve, 500));
       }
     } catch (err) {
@@ -42,6 +52,7 @@ export default function LoginForm() {
     <div className={styles.container}>
       <div className={styles.formWrapper}>
         <h2 className={styles.title}>Front Desk Login</h2>
+        {error && <p className={styles.error}>{error}</p>}
         <form onSubmit={handleSubmit}>
           <input
             id="key"
@@ -52,7 +63,6 @@ export default function LoginForm() {
             placeholder="Access Key"
             required
           />
-          {error && <p className={styles.error}>{error}</p>}
           <button type="submit" disabled={isLoading} className={styles.submitBtn}>
             {isLoading ? 'Verifying...' : 'Login'}
           </button>

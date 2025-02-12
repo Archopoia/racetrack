@@ -5,6 +5,19 @@ import { useRaceStore } from '../../lib/socket';
 import socket from '../../lib/socket';
 import styles from './RacesList.module.css';
 
+/**
+ * RacesList Component
+ *
+ * This component displays a list of race sessions.
+ * It uses Socket.IO to:
+ * - Retrieve the current list of sessions ("getAllSessions").
+ * - Listen for updates via "updateSessions" and "sessionDataUpdate" events.
+ *
+ * It also provides functionality to:
+ * - Edit session drivers (only for inactive sessions).
+ * - Delete sessions.
+ * - Announce sessions.
+ */
 export default function RacesList() {
   const { upcomingRaces, setUpcomingRaces } = useRaceStore();
   const [editingRaceId, setEditingRaceId] = useState(null);
@@ -13,7 +26,7 @@ export default function RacesList() {
     drivers: []
   });
 
-  // Function to refresh the sessions list via Socket.IO.
+  // Function to request an updated list of sessions.
   const refreshSessions = () => {
     socket.emit("getAllSessions");
   };
@@ -22,27 +35,30 @@ export default function RacesList() {
     // Initial fetch of sessions.
     refreshSessions();
 
-    // Listen for updates to sessions.
+    // Listen for session list updates.
     socket.on("updateSessions", (sessions) => {
       setUpcomingRaces(sessions);
     });
 
-    // NEW: Also listen for sessionDataUpdate events and refresh sessions automatically.
+    // NEW: Listen for individual session updates and refresh the list.
     socket.on("sessionDataUpdate", () => {
       refreshSessions();
     });
 
+    // Cleanup listeners on component unmount.
     return () => {
       socket.off("updateSessions");
       socket.off("sessionDataUpdate");
     };
   }, [setUpcomingRaces]);
 
+  // Function to announce a race session.
   const handleAnnounce = (race) => {
     socket.emit("announceNextRace", race);
     alert("Race session announced!");
   };
 
+  // Function to delete a race session.
   const deleteRace = (raceId) => {
     if (!confirm('Are you sure you want to delete this race?')) return;
     socket.emit("race:deleted", raceId, (response) => {
@@ -53,7 +69,7 @@ export default function RacesList() {
     });
   };
 
-  // Enter edit mode only if session is inactive.
+  // Enter edit mode if the session is inactive.
   const startEditing = (race) => {
     if (race.session_status !== 'inactive') {
       alert('You can only edit drivers if the session is inactive.');
@@ -66,7 +82,7 @@ export default function RacesList() {
     });
   };
 
-  // In edit mode, update the drivers list.
+  // In edit mode, remove a driver from the session.
   const removeDriver = (driverId) => {
     setEditFormData((prev) => ({
       ...prev,
@@ -74,6 +90,7 @@ export default function RacesList() {
     }));
   };
 
+  // In edit mode, rename a driver.
   const renameDriver = (driverId) => {
     const newName = prompt('Enter new driver name:');
     if (!newName) return;
@@ -93,6 +110,7 @@ export default function RacesList() {
     }));
   };
 
+  // In edit mode, change the assigned car number for a driver.
   const changeDriverNumber = (driverId) => {
     const newCarStr = prompt('Enter new car number (1-8):');
     const newCar = parseInt(newCarStr, 10);
@@ -116,6 +134,7 @@ export default function RacesList() {
     }));
   };
 
+  // In edit mode, add a new driver to the session.
   const addDriver = () => {
     const newName = prompt('Enter driver name:');
     if (!newName) return;
@@ -149,6 +168,7 @@ export default function RacesList() {
     }));
   };
 
+  // Save the changes made in edit mode.
   const saveEdit = (e) => {
     e.preventDefault();
     if (!editingRaceId) return;
@@ -164,6 +184,7 @@ export default function RacesList() {
     });
   };
 
+  // Cancel edit mode.
   const cancelEdit = () => {
     setEditingRaceId(null);
   };
