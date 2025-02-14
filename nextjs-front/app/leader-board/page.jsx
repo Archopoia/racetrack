@@ -119,9 +119,9 @@ export default function leaderBoard() {
       <table className={styles.table}>
         <thead className={styles.th}>
           <tr>
-            <th>Number</th>
+            <th>Car Nr</th>
             <th>Driver</th>
-            <th>Laps Completed</th>
+            <th>On Lap Nr</th>
             <th>Fastest Lap</th>
           </tr>
         </thead>
@@ -130,7 +130,7 @@ export default function leaderBoard() {
             <tr key={driver.carNumber}>
               <td>{driver.carNumber}</td>
               <td>{driver.driverName}</td>
-              <td>{driver.lapsCompleted}</td>
+              <td>{driver.currentLapNr}</td>
               <td>{formatLapTime(driver.fastestLap)}</td>
             </tr>
           ))}

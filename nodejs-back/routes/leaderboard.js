@@ -77,17 +77,22 @@ function updateLeaderboard(sessionId) {
 function fetchLeaderboard(sessionId, resolve, reject) {
   const query = `
             SELECT 
-                d.driver_name AS driver_name,
-                d.driver_car,
-                d.total_laps AS laps_completed,
-                l.lap_time AS fastest_lap
-            FROM drivers d
-            LEFT JOIN laps l
-                ON d.driver_id = l.driver_id
-                AND d.fastest_lap_id = l.lap_number 
-            WHERE d.session_id = ?
-            ORDER BY
-                fastest_lap IS NULL, fastest_lap ASC;`; //order lap times by fastest lap
+    d.driver_name,
+    d.driver_car,
+    COALESCE(
+        (SELECT MAX(lap_number) FROM laps l 
+         WHERE l.driver_id = d.driver_id AND l.session_id = d.session_id), 
+        0
+    ) AS current_lap_nr,
+    l.lap_time AS fastest_lap
+FROM drivers d
+LEFT JOIN laps l
+    ON d.driver_id = l.driver_id
+    AND d.fastest_lap_id = l.lap_number 
+WHERE d.session_id = ?
+GROUP BY d.driver_id
+ORDER BY
+    fastest_lap IS NULL, fastest_lap ASC;`; //order lap times by fastest lap
 
   DB.all(query, [sessionId], (err, rows) => {
     if (err) {
@@ -103,7 +108,7 @@ function fetchLeaderboard(sessionId, resolve, reject) {
     const leaderBoard = rows.map((row) => ({
       driverName: row.driver_name,
       carNumber: row.driver_car,
-      lapsCompleted: row.laps_completed,
+      currentLapNr: row.current_lap_nr,
       fastestLap: row.fastest_lap || null,
     }));
 
