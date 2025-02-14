@@ -124,6 +124,10 @@ export default function Home() {
   // End session
   const handleEndSession = () => {
     if (sessionStatus === "active") {
+      console.log(
+        "-------------------📢 Emitting endSession for sessionId:",
+        sessionId
+      );
       socket.emit("endSession", { sessionId });
       setSessionStatus("inactive");
     }
@@ -334,7 +338,9 @@ export default function Home() {
           <button
             onClick={handleRaceToggle}
             className={`${styles.timerBtn} ${
-              sessionStatus === null || raceEndTime !== null
+              sessionStatus === null ||
+              raceEndTime !== null ||
+              sessionStatus === "inactive"
                 ? styles.disabledBtn
                 : raceStatus === "active"
                 ? styles.timerBtnA
