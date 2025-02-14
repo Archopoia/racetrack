@@ -7,68 +7,86 @@ import styles from './NextRace.module.css';
 /**
  * NextRacePage
  *
- * This page displays details about the next race session.
- * It listens for several Socket.IO events:
- * - "announceNextRace": to receive a newly announced race.
- * - "raceSessionUpdated": to receive updates for the current race session.
- * - "nextRaceChange": to be notified if the next race session changes.
+ * This page displays one of two displays based on the current sessions:
  *
- * The page also allows entering full screen mode.
+ * 1) If there is an active session whose race mode is "danger":
+ *    - This display shows the active session details along with an additional
+ *      banner message: "Please proceed to the paddock! 🎉"
+ *
+ * 2) Otherwise, if there is a next (upcoming) race session (with session_status "inactive"):
+ *    - This display shows the next race session.
+ *
+ * The page always requests the full list of sessions and then computes which one to show.
+ * It also provides a full-screen button.
  */
 export default function NextRacePage() {
-  // State to hold the current next race data.
-  const [nextRace, setNextRace] = useState(null);
+  // State to hold the full sessions list from the server.
+  const [sessions, setSessions] = useState([]);
+  // State to hold the session that should be displayed.
+  const [displaySession, setDisplaySession] = useState(null);
+  // Display type: either "activeDanger" (active session with danger mode)
+  // or "nextInactive" (upcoming inactive session).
+  const [displayType, setDisplayType] = useState("");
 
+  // Request sessions list on mount and listen for updates.
   useEffect(() => {
-    // Handler: When a new race is announced.
-    const handleAnnounce = (raceData) => {
-      console.log('[NextRace] Announce Next Race:', raceData);
-      setNextRace(raceData);
+    // Ask the server for the sessions.
+    socket.emit("getAllSessions");
+
+    const handleUpdateSessions = (sessionsList) => {
+      console.log("[NextRace] Received sessions update:", sessionsList);
+      setSessions(sessionsList);
     };
 
-    // Handler: When the current race session is updated.
-    const handleUpdated = (updatedSession) => {
-      setNextRace((prevRace) => {
-        if (prevRace && updatedSession.session_id === prevRace.session_id) {
-          console.log('[NextRace] Race Session Updated:', updatedSession);
-          return updatedSession;
-        }
-        return prevRace;
-      });
-    };
+    // Listen for the full sessions update.
+    socket.on("updateSessions", handleUpdateSessions);
 
-    // Handler: When the next race changes.
-    const handleNextRaceChange = (subsequentSession) => {
-      console.log('[NextRace] Next Race Change:', subsequentSession);
-      setNextRace(subsequentSession);
-    };
+    // Also, if any session data changes, re-request the sessions.
+    socket.on("sessionDataUpdate", () => {
+      socket.emit("getAllSessions");
+    });
 
-    // Register Socket.IO event listeners.
-    socket.on('announceNextRace', handleAnnounce);
-    socket.on('raceSessionUpdated', handleUpdated);
-    socket.on('nextRaceChange', handleNextRaceChange);
-
-    // Cleanup: remove listeners on component unmount.
     return () => {
-      socket.off('announceNextRace', handleAnnounce);
-      socket.off('raceSessionUpdated', handleUpdated);
-      socket.off('nextRaceChange', handleNextRaceChange);
+      socket.off("updateSessions", handleUpdateSessions);
+      socket.off("sessionDataUpdate");
     };
   }, []);
 
-  // Function to enable full screen mode.
+  // Determine which session to display whenever the sessions list changes.
+  useEffect(() => {
+    // Find the active session (if any)
+    const activeSession = sessions.find(s => s.session_status === "active");
+    // Find the upcoming inactive session (if any)
+    const nextInactive = sessions.find(s => s.session_status === "inactive");
+
+    // If there is an active session and its race mode is "danger",
+    // then display that session with paddock instructions.
+    if (activeSession && activeSession.race_mode === "danger") {
+      setDisplaySession(activeSession);
+      setDisplayType("activeDanger");
+    } else if (nextInactive) {
+      // Otherwise, display the next inactive session.
+      setDisplaySession(nextInactive);
+      setDisplayType("nextInactive");
+    } else {
+      setDisplaySession(null);
+      setDisplayType("");
+    }
+  }, [sessions]);
+
+  // Full screen button functionality.
   const goFullScreen = () => {
     if (document.documentElement.requestFullscreen) {
       document.documentElement.requestFullscreen();
     }
   };
 
-  // If no race is announced yet, display a placeholder message.
-  if (!nextRace) {
+  // If no session is determined, show a placeholder.
+  if (!displaySession) {
     return (
       <div className={styles.nrContainer}>
         <h1 className={styles.nrTitle}>Next Race</h1>
-        <p className={styles.nrMessage}>No race has been announced yet.</p>
+        <p className={styles.nrMessage}>No upcoming race session available.</p>
         <button className={styles.nrFullScreenBtn} onClick={goFullScreen}>
           Enter Full Screen
         </button>
@@ -76,42 +94,39 @@ export default function NextRacePage() {
     );
   }
 
-  // Determine if the race has ended based on the session status.
-  const raceEnded =
-    nextRace.session_status === 'finished' ||
-    nextRace.session_status === 'ended' ||
-    nextRace.session_status === 'danger';
-
-  // Render the race details and list of drivers.
   return (
     <div className={styles.nrContainer}>
       <button className={`${styles.nrFullScreenBtn} ${styles.topRight}`} onClick={goFullScreen}>
         Full Screen
       </button>
-      <h1 className={styles.nrTitle}>Next Race Session</h1>
-      {raceEnded && (
-        <div className={styles.nrEndedBanner}>
-          <h2>Race Ended</h2>
-          <p>Please proceed to the paddock! 🎉</p>
-        </div>
+      {displayType === "activeDanger" ? (
+        <>
+          <h1 className={styles.nrTitle}>Active Race Session</h1>
+          <div className={styles.nrEndedBanner}>
+            <h2>The Next Race is Ready</h2>
+            <p>Please proceed to the paddock! 🎉</p>
+          </div>
+        </>
+      ) : (
+        <h1 className={styles.nrTitle}>Next Race Session</h1>
       )}
       <div className={styles.nrDetails}>
         <p>
           <strong>Session ID:</strong>
-          <span>{nextRace.session_id}</span>
+          <span>{displaySession.session_id}</span>
         </p>
         <p>
           <strong>Status:</strong>
-          <span>{nextRace.session_status}</span>
+          <span>{displaySession.session_status}</span>
         </p>
         <p>
           <strong>Mode:</strong>
-          <span>{nextRace.race_mode}</span>
+          <span>{displaySession.race_mode}</span>
         </p>
         <p>
           <strong>Date:</strong>
           <span>
-            {new Date(nextRace.session_start_time).toLocaleString('en-US', {
+            {new Date(displaySession.session_start_time).toLocaleString('en-US', {
               dateStyle: 'short',
               timeStyle: 'short',
             })}
@@ -120,9 +135,9 @@ export default function NextRacePage() {
       </div>
       <div className={styles.nrDrivers}>
         <h2>Drivers</h2>
-        {nextRace.drivers && nextRace.drivers.length > 0 ? (
+        {displaySession.drivers && displaySession.drivers.length > 0 ? (
           <ul>
-            {nextRace.drivers.map((driver) => (
+            {displaySession.drivers.map((driver) => (
               <li key={driver.driver_id}>
                 <span className={styles.driverCar}>Car #{driver.driver_car}</span>
                 <span className={styles.driverName}>{driver.driver_name}</span>

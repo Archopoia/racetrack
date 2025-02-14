@@ -12,11 +12,6 @@ import styles from './RacesList.module.css';
  * It uses Socket.IO to:
  * - Retrieve the current list of sessions ("getAllSessions").
  * - Listen for updates via "updateSessions" and "sessionDataUpdate" events.
- *
- * It also provides functionality to:
- * - Edit session drivers (only for inactive sessions).
- * - Delete sessions.
- * - Announce sessions.
  */
 export default function RacesList() {
   const { upcomingRaces, setUpcomingRaces } = useRaceStore();
@@ -40,7 +35,7 @@ export default function RacesList() {
       setUpcomingRaces(sessions);
     });
 
-    // NEW: Listen for individual session updates and refresh the list.
+    // Also listen for individual session updates and refresh the list.
     socket.on("sessionDataUpdate", () => {
       refreshSessions();
     });
@@ -52,11 +47,11 @@ export default function RacesList() {
     };
   }, [setUpcomingRaces]);
 
-  // Function to announce a race session.
-  const handleAnnounce = (race) => {
-    socket.emit("announceNextRace", race);
-    alert("Race session announced!");
-  };
+  // --- NEW: Filter out sessions that are "safe" ---
+  // These sessions are ready to start and should not appear in the Front Desk interface.
+  const displaySessions = upcomingRaces.filter(session => session.race_mode !== "safe");
+
+  // Removed the Announce function (no longer needed).
 
   // Function to delete a race session.
   const deleteRace = (raceId) => {
@@ -69,12 +64,9 @@ export default function RacesList() {
     });
   };
 
-  // Enter edit mode if the session is inactive.
+  // --- Modified: Allow editing regardless of session status ---
   const startEditing = (race) => {
-    if (race.session_status !== 'inactive') {
-      alert('You can only edit drivers if the session is inactive.');
-      return;
-    }
+    // Removed check for inactive sessions so that active sessions can also be edited.
     setEditingRaceId(race.session_id);
     setEditFormData({
       session_id: race.session_id,
@@ -192,11 +184,11 @@ export default function RacesList() {
   return (
     <div className={styles.listContainer}>
       <h2 className={styles.listTitle}>Race Sessions</h2>
-      {upcomingRaces.length === 0 ? (
+      {displaySessions.length === 0 ? (
         <p className={styles.noRaces}>No race sessions available</p>
       ) : (
         <div className={styles.raceList}>
-          {upcomingRaces.map((race) => (
+          {displaySessions.map((race) => (
             <div
               key={race.session_id}
               className={`${styles.raceCard} ${race.session_status === 'active' ? styles.activeSession : ''}`}
@@ -204,16 +196,14 @@ export default function RacesList() {
               <div className={styles.raceHeader}>
                 <h3 className={styles.raceId}>Race Session: {race.session_id}</h3>
                 <div className={styles.actionButtons}>
-                  {race.session_status === 'inactive' && editingRaceId !== race.session_id && (
+                  {/* Allow editing regardless of session status */}
+                  {editingRaceId !== race.session_id && (
                     <button onClick={() => startEditing(race)} className={styles.actionButton}>
                       Edit
                     </button>
                   )}
                   <button onClick={() => deleteRace(race.session_id)} className={styles.actionButton}>
                     Delete
-                  </button>
-                  <button onClick={() => handleAnnounce(race)} className={styles.actionButton}>
-                    Announce
                   </button>
                 </div>
               </div>
