@@ -13,6 +13,9 @@ import styles from "./Login.module.css";
  * Upon a successful login, it stores the JWT in a cookie and localStorage,
  * and then establishes a Socket.IO connection using that token.
  * Finally, it redirects the user to the appropriate page based on their role.
+ *
+ * If an incorrect access key is entered, the key input is cleared and an error message
+ * "Invalid access key" is displayed.
  */
 export default function Login() {
   const [role, setRole] = useState("");
@@ -48,9 +51,10 @@ export default function Login() {
       });
 
       if (!res.ok) {
-        // If login fails, show error message.
+        // If login fails, clear the key input and show the error message.
         const data = await res.json();
-        setError(data.message || "Login failed");
+        setError(data.message || "Invalid access key");
+        setKey(""); // Clear incorrect key
         return;
       }
 

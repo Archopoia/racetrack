@@ -76,7 +76,8 @@ export default function AddRaceSession() {
 
   const handleCreateRaceSession = (e) => {
     e.preventDefault();
-    const currentTime = new Date().toISOString();
+    // *** FIX: Use Date.now() to get timestamp in ms ***
+    const currentTime = Date.now();
     const body = {
       session_start_time: currentTime,
       drivers,

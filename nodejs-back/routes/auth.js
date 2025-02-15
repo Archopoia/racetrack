@@ -55,7 +55,7 @@ router.post("/login", async (req, res) => {
   // For all roles, if the provided key does not match, delay 500ms then return error
   if (!users[role] || key !== users[role]) {
     await new Promise((resolve) => setTimeout(resolve, 500));
-    return res.status(401).json({ message: "Invalid credentials" });
+    return res.status(401).json({ message: "Invalid access key" });
   }
 
   // Generate and send the token

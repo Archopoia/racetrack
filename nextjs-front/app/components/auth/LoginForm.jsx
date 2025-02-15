@@ -10,6 +10,9 @@ import styles from './LoginForm.module.css';
  * This component provides a simple login form for the front desk.
  * It collects the access key, sends it to the server for verification,
  * and if successful, redirects the user to the front desk admin page.
+ *
+ * If an incorrect access key is entered, the form clears the key input
+ * and displays the error message "Invalid access key".
  */
 export default function LoginForm() {
   const [key, setKey] = useState('');
@@ -37,7 +40,8 @@ export default function LoginForm() {
         // On success, redirect to the front desk page.
         router.push('/admin/front-desk');
       } else {
-        setError(data.message || 'Invalid key');
+        setError("Invalid access key");
+        setKey(""); // Clear the incorrect key input.
         // Brief pause for UX.
         await new Promise(resolve => setTimeout(resolve, 500));
       }
