@@ -129,7 +129,7 @@
 }
 /* Portrait mode (2 columns, 4 rows) */
 @media (orientation: portrait) {
-  .lap-buttons-container {
+  .carButtonsContainer {
     grid-template-columns: repeat(2, 1fr); /* 2 columns */
     grid-template-rows: repeat(4, 1fr); /* 4 rows */
   }
@@ -137,7 +137,7 @@
 
 /* Landscape mode (2 rows, 4 columns) */
 @media (orientation: landscape) {
-  .lap-buttons-container {
+  .carButtonsContainer {
     grid-template-columns: repeat(4, 1fr); /* 4 columns */
     grid-template-rows: repeat(2, 1fr); /* 2 rows */
   }
