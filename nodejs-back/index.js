@@ -659,14 +659,17 @@ io.on("connection", (socket) => {
     const sessionEndTime = Date.now();
     console.log(`endSession triggered for sessionId: ${sessionId}`);
 
-    // Mark the current session as inactive and set race_mode to 'danger'
+    // Update the current session only if it hasn't already been marked inactive.
     DB.run(
-      `UPDATE sessions SET session_status = 'inactive', race_mode = 'danger', session_end_time = ? WHERE session_id = ?`,
+      `UPDATE sessions SET session_status = 'inactive', race_mode = 'danger', session_end_time = ? WHERE session_id = ? AND session_status != 'inactive'`,
       [sessionEndTime, sessionId],
       function (err) {
         if (err) {
           console.error("Error updating session:", err);
         } else {
+          // If no rows were updated, the session is already inactive. Exit.
+          if (this.changes === 0) return;
+
           console.log(
             `Session ${sessionId} successfully updated to inactive with race_mode = danger.`
           );
