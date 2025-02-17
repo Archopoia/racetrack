@@ -158,7 +158,7 @@ For the dev environment, we have used filler values of "test" for each variable.
 1. Log into [/race-control](http://localhost:3000/race-control) using the **Safety Official** account and key.
 2. Click **"Start Race"**.
 3. The **leaderboard updates** and **race mode changes to Safe**.
-4. The countdown begins.
+4. The countdown begins.  
    ![Race-Control](./nextjs-front/app/components/images/control.jpg)
 
 ### 🏎 **Recording Lap Times**
