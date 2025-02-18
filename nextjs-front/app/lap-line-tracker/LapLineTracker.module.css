@@ -1,39 +1,51 @@
 .bodyWrapper {
   font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto,
-  Oxygen, Ubuntu, Cantarell, "Open Sans", "Helvetica Neue", sans-serif;
+    Oxygen, Ubuntu, Cantarell, "Open Sans", "Helvetica Neue", sans-serif;
   text-align: center;
   background-color: #f4f4f9;
+
   display: flex;
   flex-direction: column;
   align-items: center;
   justify-content: center;
+
   width: 100%;
-  height: 100%;
+  height: 100vh;
+  overflow: hidden;
+  padding: 0; /* Removes extra space */
+  box-sizing: border-box;
+  
 }
 
 /* Container for buttons */
 .carButtonsContainer {
   display: grid;
-  gap: 20px;
-  width: 90%;
-  max-width: 400px;
-  margin-top: 20px;
+  gap: 10px;
+  width: 95%;
+  max-width: 900px;
+  height: 60vh; /* Ensures all buttons fit */
   box-sizing: border-box;
+  padding: 0; /* Removes extra spacing */
+ 
 }
 
 /* Car buttons */
 .carButton {
   background: linear-gradient(145deg, #ffcc00, #ffb300);
   color: #333;
-  font-size: 6rem; /* Large text for easy reading */
+  font-size: clamp(3.5rem, 6vw, 6rem); /* Scales dynamically */
   font-weight: 600;
   padding: 20px;
   border: none;
   border-radius: 12px;
   cursor: pointer;
-  transition: transform 0.1s ease, background-color 0.3s ease, box-shadow 0.2s ease;
+  transition: transform 0.1s ease, background-color 0.3s ease,
+    box-shadow 0.2s ease;
+
   width: 100%;
-  height: 120px; /* Large tap area */
+  height: clamp(100px, 14vh, 130px);  /* Adjusts to screen size */
+  min-height: 100px;
+
   display: flex;
   align-items: center;
   justify-content: center;
@@ -41,24 +53,24 @@
 }
 
 .h1 {
-  font-size: 2.8rem;
+  font-size: 2.5rem;
   font-weight: bold;
   color: #222;
   text-transform: uppercase;
   letter-spacing: 2px;
-  margin-bottom: 10px;
+  margin-bottom: 5px;
   text-shadow: 2px 2px 5px rgba(0, 0, 0, 0.2);
 }
 
 .h2 {
-  font-size: 2rem;
+  font-size: 1.8rem;
   font-weight: 500;
   color: #444;
-  margin-bottom: 5px;
+  margin-bottom: 2px;
 }
 
 .h3 {
-  font-size: 1.5rem;
+  font-size: 1.3rem;
   color: #ff4d4d;
   background-color: #333;
   padding: 12px 25px;
@@ -75,7 +87,7 @@
 }
 
 .disabledContainer {
-  opacity: 0.5;  /* Make the container appear dimmed */
+  opacity: 0.5; /* Make the container appear dimmed */
   pointer-events: none; /* Prevent interaction with the container */
 }
 
@@ -105,16 +117,14 @@
   display: block;
 }
 .logout {
-  margin: 0;
   background-color: rgb(255, 255, 255);
   border: solid black 2px;
   border-radius: 5px;
-  font-size: 30px;
+  font-size: 24px;
   padding: 3px 6px;
   font-weight: 500;
   margin-left: auto;
   margin-top: 0;
-  
 }
 
 .logout:hover {
@@ -132,6 +142,7 @@
   .carButtonsContainer {
     grid-template-columns: repeat(2, 1fr); /* 2 columns */
     grid-template-rows: repeat(4, 1fr); /* 4 rows */
+    height: 55vh; /* Adjust to fit */
   }
 }
 
@@ -140,14 +151,21 @@
   .carButtonsContainer {
     grid-template-columns: repeat(4, 1fr); /* 4 columns */
     grid-template-rows: repeat(2, 1fr); /* 2 rows */
+    height: 50vh; /* Ensures full fit */
   }
 }
 
+@media (max-width: 1024px) {
+  .carButtonsContainer {
+    max-width: 90%;
+  }
+}
 /* Responsive styles */
 @media (max-width: 768px) {
   .car-button {
     font-size: 4rem;
     height: 100px;
+    padding: 10px
   }
 }
 
