@@ -12,6 +12,14 @@ import styles from './RacesList.module.css';
  * It uses Socket.IO to:
  * - Retrieve the current list of sessions ("getAllSessions").
  * - Listen for updates via "updateSessions" and "sessionDataUpdate" events.
+ *
+ * All sessions are visible UNTIL their race_start_time is set.
+ * Once race_start_time has any value (i.e. the race has started), the session
+ * is no longer visible on the Front Desk view.
+ *
+ * It also provides functionality to:
+ * - Edit session drivers.
+ * - Delete sessions.
  */
 export default function RacesList() {
   const { upcomingRaces, setUpcomingRaces } = useRaceStore();
@@ -47,11 +55,9 @@ export default function RacesList() {
     };
   }, [setUpcomingRaces]);
 
-  // --- NEW: Filter out sessions that are "safe" ---
-  // These sessions are ready to start and should not appear in the Front Desk interface.
-  const displaySessions = upcomingRaces.filter(session => session.race_mode !== "safe");
-
-  // Removed the Announce function (no longer needed).
+  // Only display sessions that have not yet started.
+  // Once race_start_time gets any value, that session is considered started and will not appear in the Front Desk view.
+  const displaySessions = upcomingRaces.filter(session => session.race_start_time === null);
 
   // Function to delete a race session.
   const deleteRace = (raceId) => {
@@ -64,9 +70,8 @@ export default function RacesList() {
     });
   };
 
-  // --- Modified: Allow editing regardless of session status ---
+  // Allow editing regardless of session status.
   const startEditing = (race) => {
-    // Removed check for inactive sessions so that active sessions can also be edited.
     setEditingRaceId(race.session_id);
     setEditFormData({
       session_id: race.session_id,

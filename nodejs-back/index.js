@@ -63,7 +63,7 @@ app.use("/auth", authRoutes);
 // Import socket configs
 setLeaderboard(io); // Sets up leaderboard update logic
 setLapTracker(io); // Sets up lap tracker update logic
-setSocketIO(io);   // Pass the Socket.IO instance to raceSessions router (if needed)
+setSocketIO(io); // Pass the Socket.IO instance to raceSessions router (if needed)
 
 // Restore timer if the server restarts
 DB.all(
@@ -249,6 +249,7 @@ io.on("connection", (socket) => {
         return;
       }
       console.log(rows);
+      console.log("emitting updateSessionIds: " + rows);
       socket.emit("updateSessionIds", { allSessionIds: rows });
     });
   });
@@ -435,6 +436,24 @@ io.on("connection", (socket) => {
                           sessionRow.drivers = driverRows || [];
                         }
                         io.emit("raceSessionCreated", sessionRow);
+                        // Update sessionIds in race-control
+                        DB.all(
+                          `SELECT session_id FROM sessions`,
+                          (err, rows) => {
+                            if (err) {
+                              console.error("Error fetching session ids:", err);
+                              io.emit("updateSessionIds", {
+                                error: "Failed to fetch session ids",
+                              });
+                              return;
+                            }
+                            console.log("Emitting updateSessionIds: ", rows);
+                            io.emit("updateSessionIds", {
+                              allSessionIds: rows,
+                            });
+                          }
+                        );
+
                         if (callback) callback(sessionRow);
                       }
                     );
@@ -489,7 +508,9 @@ io.on("connection", (socket) => {
         params.push(session_start_time);
       }
       if (fields.length > 0) {
-        const sql = `UPDATE sessions SET ${fields.join(", ")} WHERE session_id = ?`;
+        const sql = `UPDATE sessions SET ${fields.join(
+          ", "
+        )} WHERE session_id = ?`;
         params.push(session_id);
         DB.run(sql, params, function (err) {
           if (err) {
@@ -502,23 +523,31 @@ io.on("connection", (socket) => {
       // If drivers are provided, update the drivers:
       if (drivers !== undefined) {
         // Delete existing drivers for the session.
-        DB.run(`DELETE FROM drivers WHERE session_id = ?`, [session_id], function (err) {
-          if (err) {
-            DB.run("ROLLBACK");
-            if (callback) callback({ error: err.message });
-            return;
+        DB.run(
+          `DELETE FROM drivers WHERE session_id = ?`,
+          [session_id],
+          function (err) {
+            if (err) {
+              DB.run("ROLLBACK");
+              if (callback) callback({ error: err.message });
+              return;
+            }
           }
-        });
+        );
         const insertDriverQuery = `INSERT INTO drivers (driver_name, driver_car, in_pit, total_laps, fastest_lap_id, session_id) VALUES (?, ?, ?, ?, ?, ?)`;
         let errorOccurred = false;
         drivers.forEach((driver) => {
-          DB.run(insertDriverQuery, [driver.driver_name, driver.driver_car, 0, 0, null, session_id], function (err) {
-            if (err && !errorOccurred) {
-              errorOccurred = true;
-              DB.run("ROLLBACK");
-              if (callback) callback({ error: err.message });
+          DB.run(
+            insertDriverQuery,
+            [driver.driver_name, driver.driver_car, 0, 0, null, session_id],
+            function (err) {
+              if (err && !errorOccurred) {
+                errorOccurred = true;
+                DB.run("ROLLBACK");
+                if (callback) callback({ error: err.message });
+              }
             }
-          });
+          );
         });
       }
       DB.run("COMMIT", (commitErr) => {
@@ -527,43 +556,72 @@ io.on("connection", (socket) => {
           return;
         }
         // Retrieve the updated session and its drivers.
-        DB.get(`SELECT * FROM sessions WHERE session_id = ?`, [session_id], (err, sessionRow) => {
-          if (err) {
-            if (callback) callback({ error: err.message });
-            return;
-          }
-          DB.all(`SELECT * FROM drivers WHERE session_id = ?`, [session_id], (err, driverRows) => {
+        DB.get(
+          `SELECT * FROM sessions WHERE session_id = ?`,
+          [session_id],
+          (err, sessionRow) => {
             if (err) {
-              sessionRow.drivers = [];
-            } else {
-              sessionRow.drivers = driverRows;
+              if (callback) callback({ error: err.message });
+              return;
             }
-            io.emit("raceSessionUpdated", sessionRow);
-            if (callback) callback(sessionRow);
-          });
-        });
+            DB.all(
+              `SELECT * FROM drivers WHERE session_id = ?`,
+              [session_id],
+              (err, driverRows) => {
+                if (err) {
+                  sessionRow.drivers = [];
+                } else {
+                  sessionRow.drivers = driverRows;
+                }
+                io.emit("raceSessionUpdated", sessionRow);
+                if (callback) callback(sessionRow);
+              }
+            );
+          }
+        );
       });
     });
   });
 
   socket.on("race:deleted", (sessionId, callback) => {
     console.log(`Received request to delete session: ${sessionId}`);
-    DB.run(`DELETE FROM sessions WHERE session_id = ?`, [sessionId], function (err) {
-      if (err) {
-        console.error("Error deleting session:", err.message);
-        if (callback) callback({ error: err.message });
-        return;
+    DB.run(
+      `DELETE FROM sessions WHERE session_id = ?`,
+      [sessionId],
+      function (err) {
+        if (err) {
+          console.error("Error deleting session:", err.message);
+          if (callback) callback({ error: err.message });
+          return;
+        }
+        if (this.changes === 0) {
+          if (callback) callback({ error: "Session not found" });
+          return;
+        }
+        console.log(`Session ${sessionId} deleted successfully.`);
+        io.emit("getAllSessions"); // Refresh sessions for all clients
+        io.emit("raceSessionDeleted", sessionId);
+
+        // Update sessionIds in race-control
+        DB.all(`SELECT session_id FROM sessions`, (err, rows) => {
+          if (err) {
+            console.error("Error fetching session ids:", err);
+            io.emit("updateSessionIds", {
+              error: "Failed to fetch session ids",
+            });
+            return;
+          }
+
+          // If there are no sessions, still send an empty update
+          const sessionIds = rows.length ? rows : [];
+
+          console.log("Emitting updateSessionIds: ", sessionIds);
+          io.emit("updateSessionIds", { allSessionIds: sessionIds });
+        });
+        if (callback)
+          callback({ success: true, message: `Session ${sessionId} deleted.` });
       }
-      if (this.changes === 0) {
-        if (callback) callback({ error: "Session not found" });
-        return;
-      }
-      console.log(`Session ${sessionId} deleted successfully.`);
-      io.emit("getAllSessions"); // Refresh sessions for all clients
-      io.emit("raceSessionDeleted", sessionId);
-      if (callback)
-        callback({ success: true, message: `Session ${sessionId} deleted.` });
-    });
+    );
   });
 
   socket.on("announceNextRace", (race) => {
@@ -659,14 +717,17 @@ io.on("connection", (socket) => {
     const sessionEndTime = Date.now();
     console.log(`endSession triggered for sessionId: ${sessionId}`);
 
-    // Mark the current session as inactive and set race_mode to 'danger'
+    // Update the current session only if it hasn't already been marked inactive.
     DB.run(
-      `UPDATE sessions SET session_status = 'inactive', race_mode = 'danger', session_end_time = ? WHERE session_id = ?`,
+      `UPDATE sessions SET session_status = 'inactive', race_mode = 'danger', session_end_time = ? WHERE session_id = ? AND session_status != 'inactive'`,
       [sessionEndTime, sessionId],
       function (err) {
         if (err) {
           console.error("Error updating session:", err);
         } else {
+          // If no rows were updated, the session is already inactive. Exit.
+          if (this.changes === 0) return;
+
           console.log(
             `Session ${sessionId} successfully updated to inactive with race_mode = danger.`
           );

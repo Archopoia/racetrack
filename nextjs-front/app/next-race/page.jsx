@@ -10,11 +10,11 @@ import styles from './NextRace.module.css';
  * This page displays one of two displays based on the current sessions:
  *
  * 1) If there is an active session whose race mode is "danger":
- *    - This display shows the active session details along with an additional
- *      banner message: "Please proceed to the paddock! 🎉"
+ *    - This display shows the active session details along with an additional banner message: "Please proceed to the paddock! 🎉"
  *
- * 2) Otherwise, if there is a next (upcoming) race session (with session_status "inactive"):
- *    - This display shows the next race session.
+ * 2) Otherwise, if there is a next (upcoming) race session (with session_status "inactive")
+ *    that comes after the currently active session:
+ *    - This display shows that upcoming race session.
  *
  * The page always requests the full list of sessions and then computes which one to show.
  * It also provides a full-screen button.
@@ -54,10 +54,24 @@ export default function NextRacePage() {
 
   // Determine which session to display whenever the sessions list changes.
   useEffect(() => {
+    if (sessions.length === 0) {
+      setDisplaySession(null);
+      setDisplayType("");
+      return;
+    }
+    // Sort sessions by session_id (assumed numeric) in ascending order.
+    const sortedSessions = sessions.slice().sort((a, b) => a.session_id - b.session_id);
+
     // Find the active session (if any)
-    const activeSession = sessions.find(s => s.session_status === "active");
-    // Find the upcoming inactive session (if any)
-    const nextInactive = sessions.find(s => s.session_status === "inactive");
+    const activeSession = sortedSessions.find(s => s.session_status === "active");
+    let nextInactive;
+    if (activeSession) {
+      // Find the inactive session with a session_id greater than the active session.
+      nextInactive = sortedSessions.find(s => s.session_status === "inactive" && s.session_id > activeSession.session_id);
+    } else {
+      // If no active session exists, simply pick the first inactive session.
+      nextInactive = sortedSessions.find(s => s.session_status === "inactive");
+    }
 
     // If there is an active session and its race mode is "danger",
     // then display that session with paddock instructions.
