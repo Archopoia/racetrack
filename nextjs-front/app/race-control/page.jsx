@@ -187,6 +187,22 @@ export default function Home() {
   useEffect(() => {
     socket.on("sessionDataUpdate", (updates) => {
       console.log("-------------- Received sessionDataUpdate:", updates);
+      console.log("-------------- updates.sessionId:", updates.sessionId);
+      console.log(
+        "-------------- updates.sessionStatus:",
+        updates.sessionStatus
+      );
+      console.log("-------------- sessionId:", sessionId);
+
+      // Apply updates only to the correct sessionId
+      if (sessionId !== undefined && updates.sessionId !== sessionId) {
+        console.warn(
+          `Ignoring update for sessionId ${updates.sessionId}, currently viewing ${sessionId}`
+        );
+        return;
+      }
+
+      console.log("Updating sessionStatus for sessionId:", sessionId);
 
       if (updates.sessionStatus !== undefined)
         setSessionStatus(updates.sessionStatus);
@@ -242,6 +258,7 @@ export default function Home() {
   }, [sessionId]);
 
   console.log("-----------------------------------------------------");
+  console.log("0. sessionId: " + sessionId);
   console.log("1. sessionStatus: " + sessionStatus);
   console.log("2. raceStatus: " + raceStatus);
   console.log("3. raceMode: " + raceMode);
@@ -368,6 +385,7 @@ export default function Home() {
             onClick={handleEndSession}
             className={`${styles.timerBtn} ${
               raceEndTime === null ||
+              sessionEndTime !== null ||
               sessionStatus === "" ||
               sessionStatus === "inactive"
                 ? styles.disabledBtn
