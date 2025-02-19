@@ -1,14 +1,8 @@
 "use client";
 
 import { useState, useEffect, useRef } from "react";
-import { io } from "socket.io-client";
+import socket from '../lib/socket';
 import styles from "./race-flags.module.css";
-
-const socket = io(process.env.NEXT_PUBLIC_API_URL, {
-  query: {
-    route: "race-flags",
-  },
-});
 
 export default function raceFlags() {
   const [raceMode, setRaceMode] = useState();

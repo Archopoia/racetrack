@@ -12,11 +12,25 @@ if (typeof window !== 'undefined') {
   token = localStorage.getItem("token");
 }
 
-// If no token exists, assume a public connection for pages like next-race.
-const query = token ? {} : { route: "next-race" };
+// If no token exists, assume a public connection for specific pages
+const path = typeof window !== "undefined" ? window.location.pathname : "";
+
+// Define public routes based on the current URL
+const publicRoutes = {
+  "/next-race": "next-race",
+  "/leader-board": "leaderboard",
+  "/race-flags": "race-flags",
+  "/race-countdown": "race-countdown",
+};
+
+// Determine the appropriate query parameter for the WebSocket connection
+const query = token ? {} : { route: publicRoutes[path] || "default" };
+
+const isAuthenticated = !!token;
 
 const socket = io(URL, {
-  auth: token ? { token } : {},
+  withCredentials: isAuthenticated, // Only send credentials if authenticated
+  auth: isAuthenticated ? { token } : {},
   query,
 });
 

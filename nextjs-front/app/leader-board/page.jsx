@@ -1,7 +1,7 @@
 "use client";
 
 import { useState, useEffect, useRef } from "react";
-import { io } from "socket.io-client";
+import socket from '../lib/socket';
 import styles from "../leader-board/LeaderBoard.module.css";
 import RaceModeFlag from "../components/race-flags/RaceModeFlag.jsx";
 
@@ -14,11 +14,7 @@ export default function leaderBoard() {
   const [isFullscreen, setIsFullscreen] = useState(false);
 
   useEffect(() => {
-    const socket = io(process.env.NEXT_PUBLIC_API_URL, {
-      query: {
-        route: "leaderboard",
-      },
-    });
+   
     socket.on("leaderboardUpdate", (data) => {
       console.log("Leaderboard data recieved", data);
       setLeaderboard(data);

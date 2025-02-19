@@ -1,0 +1,11 @@
+authtoken: 2tCs4rLqUFTHkifGC849yPRbLAZ_2qUPB5PfSjMZjSf1CU6qT
+version: 2
+
+tunnels:
+  frontend:
+    addr: 3000  # front-end server port
+    proto: http
+  backend:
+    addr: 3001  # back-end server port
+    proto: http
+    host_header: "localhost:3001"

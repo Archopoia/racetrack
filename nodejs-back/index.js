@@ -36,22 +36,50 @@ const httpServer = createServer(app);
 const PORT = process.env.PORT || 3001;
 let timer;
 
-// Create Socket HTTP server + configure CORS
+/// Set up CORS dynamically
+const allowedOrigins = [
+  process.env.FRONTEND_URL, // Local front-end during development
+  "https://7071-2a00-16e0-1013-aa1d-c152-bfbd-69ec-8585.ngrok-free.app", // Any Ngrok subdomain (dynamic)
+];
+
+// Use CORS middleware for regular HTTP requests
+app.use(
+  cors({
+    origin: allowedOrigins,
+    methods: ["GET", "POST", "PUT", "PATCH", "DELETE", "OPTIONS"],
+    allowedHeaders: ["Content-Type", "Authorization"],
+    credentials: true,
+  })
+);
+
+//Socket.io setup
 const io = new Server(httpServer, {
   cors: {
-    origin: process.env.FRONTEND_URL,
+    origin: allowedOrigins,
     methods: ["GET", "POST", "PUT", "PATCH", "DELETE", "OPTIONS"],
     allowedHeaders: ["Content-Type", "Authorization"],
     credentials: true,
   },
 });
 
-app.use(
-  cors({
-    origin: process.env.FRONTEND_URL,
-    credentials: true,
-  })
-);
+// const io = new Server(httpServer, {
+//   cors: {
+//     origin: (origin, callback) => {
+//       const allowedOrigins = [process.env.FRONTEND_URL]; // Explicitly allow the frontend URL
+//       const wildcardDomain = /\.ngrok-free\.app$/; // ✅ Corrected regex to allow any ngrok subdomain
+
+//       if (!origin || allowedOrigins.includes(origin) || wildcardDomain.test(origin)) {
+//         callback(null, origin); // ✅ MUST return the exact origin, NOT "*"
+//       } else {
+//         callback(new Error("Not allowed by CORS"));
+//       }
+//     },
+//     methods: ["GET", "POST", "PUT", "PATCH", "DELETE", "OPTIONS"],
+//     allowedHeaders: ["Content-Type", "Authorization"],
+//     credentials: true, // ✅ Ensures cookies & authentication headers are sent
+//   },
+// });
+
 app.use(express.json());
 app.use(cookieParser());
 app.use((req, res, next) => {
@@ -165,16 +193,16 @@ io.use((socket, next) => {
   const route = socket.handshake.query.route;
 
   // For public routes like leaderboard, race flags, and countdown, accept the connection without a token.
-  if (
-    route === "leaderboard" ||
-    route === "race-flags" ||
-    route === "race-countdown"
-  ) {
-    console.log(
-      "✔️ WebSocket connection accepted without token (public route)."
-    );
-    return next();
-  }
+  // if (
+  //   route === "leaderboard" ||
+  //   route === "race-flags" ||
+  //   route === "race-countdown"
+  // ) {
+  //   console.log(
+  //     "✔️ WebSocket connection accepted without token (public route)."
+  //   );
+  //   return next();
+  // }
 
   // For private routes, extract the token from auth data or cookies.
   const token =

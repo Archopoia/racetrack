@@ -1,15 +1,8 @@
 "use client";
 
 import { useState, useEffect, useRef } from "react";
-import { io } from 'socket.io-client';
+import socket from '../lib/socket';
 import styles from '../race-countdown/RaceCountdown.module.css';
-
-const socket = io(process.env.NEXT_PUBLIC_API_URL, {
-    query: {
-      route: "race-countdown",
-    },
-  });
-
 
 export default function leaderBoard(){
 
