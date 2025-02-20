@@ -10,12 +10,11 @@ import styles from './NextRace.module.css';
  * This page displays the next upcoming race session.
  * It always shows the first session that has not yet started (i.e. with race_start_time === null).
  *
- * Additionally, if the immediately preceding session (i.e. the one with the highest session_id less than the upcoming session)
- * has already finished (its race_status is not "active"), then a banner is displayed prompting:
+ * Additionally, if there is more than one session and the immediately preceding session (i.e. the one with the highest session_id
+ * less than the upcoming session) has already finished (its race_status is not "active"), then a banner is displayed prompting:
  * "Race Finished, please proceed to the paddock! 🎉"
  *
- * Once the upcoming session starts (race_start_time gets a value) the banner is cleared and the Next Race page
- * will then update to show the subsequent upcoming session.
+ * If only one session exists (and it has not started), it is shown even if there is no “next session.”
  */
 export default function NextRacePage() {
   const [sessions, setSessions] = useState([]);
@@ -49,9 +48,24 @@ export default function NextRacePage() {
       setShowBanner(false);
       return;
     }
+
     // Sort sessions by session_id in ascending order.
     const sortedSessions = sessions.slice().sort((a, b) => a.session_id - b.session_id);
 
+    // If only one session exists, use that session (if it hasn't started yet).
+    if (sortedSessions.length === 1) {
+      const onlySession = sortedSessions[0];
+      // Only display it if its race hasn't started.
+      if (onlySession.race_start_time === null) {
+        setDisplaySession(onlySession);
+      } else {
+        setDisplaySession(null);
+      }
+      setShowBanner(false);
+      return;
+    }
+
+    // When more than one session exists:
     // Filter sessions that have not yet started (race_start_time is null).
     const upcoming = sortedSessions.filter(s => s.race_start_time === null);
 
@@ -69,7 +83,7 @@ export default function NextRacePage() {
     const previousSessions = sortedSessions.filter(s => s.session_id < nextSession.session_id);
     const previousSession = previousSessions.length > 0 ? previousSessions[previousSessions.length - 1] : null;
 
-    // Show the paddock banner if the previous session exists and its race is no longer active.
+    // Show the paddock banner if the previous session exists and its race is not active.
     if (previousSession && previousSession.race_status !== "active") {
       setShowBanner(true);
     } else {
@@ -107,7 +121,7 @@ export default function NextRacePage() {
         <>
           <h1 className={styles.nrTitle}>Active Race Finished</h1>
           <div className={styles.nrEndedBanner}>
-            <h2>Race Finished</h2>
+            <h2>Last Race Finished</h2>
             <p>Please proceed to the paddock! 🎉</p>
           </div>
         </>
