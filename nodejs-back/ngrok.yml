@@ -1,0 +1,12 @@
+authtoken: 2tCs4rLqUFTHkifGC849yPRbLAZ_2qUPB5PfSjMZjSf1CU6qT
+version: 2
+
+tunnels:
+  backend:
+    proto: http
+    addr: 3001
+    host_header: localhost:3001
+  frontend:
+    proto: http
+    addr: 3000
+    host_header: localhost:3000
