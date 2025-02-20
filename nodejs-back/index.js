@@ -766,9 +766,9 @@ io.on("connection", (socket) => {
             sessionEndTime,
           });
 
-          // Find the next session that is inactive and has a greater session_id.
+          // Find the next session that is inactive, has not yet started, and has a greater session_id.
           DB.get(
-            `SELECT session_id FROM sessions WHERE session_status = 'inactive' AND session_id > ? ORDER BY session_id ASC LIMIT 1`,
+            `SELECT session_id FROM sessions WHERE session_status = 'inactive' AND race_start_time IS NULL AND session_id > ? ORDER BY session_id ASC LIMIT 1`,
             [sessionId],
             (err, row) => {
               if (err) {
@@ -802,6 +802,7 @@ io.on("connection", (socket) => {
       }
     );
   });
+
 
   socket.on("disconnect", () => {
     console.log("✔️ Socket user successfully disconnected");

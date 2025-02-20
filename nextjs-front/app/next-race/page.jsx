@@ -7,30 +7,23 @@ import styles from './NextRace.module.css';
 /**
  * NextRacePage
  *
- * This page displays one of two displays based on the current sessions:
+ * This page displays the next upcoming race session.
+ * It always shows the first session that has not yet started (i.e. with race_start_time === null).
  *
- * 1) If there is an active session whose race mode is "danger":
- *    - This display shows the active session details along with an additional banner message: "Please proceed to the paddock! 🎉"
+ * Additionally, if the immediately preceding session (i.e. the one with the highest session_id less than the upcoming session)
+ * has already finished (its race_status is not "active"), then a banner is displayed prompting:
+ * "Race Finished, please proceed to the paddock! 🎉"
  *
- * 2) Otherwise, if there is a next (upcoming) race session (with session_status "inactive")
- *    that comes after the currently active session:
- *    - This display shows that upcoming race session.
- *
- * The page always requests the full list of sessions and then computes which one to show.
- * It also provides a full-screen button.
+ * Once the upcoming session starts (race_start_time gets a value) the banner is cleared and the Next Race page
+ * will then update to show the subsequent upcoming session.
  */
 export default function NextRacePage() {
-  // State to hold the full sessions list from the server.
   const [sessions, setSessions] = useState([]);
-  // State to hold the session that should be displayed.
   const [displaySession, setDisplaySession] = useState(null);
-  // Display type: either "activeDanger" (active session with danger mode)
-  // or "nextInactive" (upcoming inactive session).
-  const [displayType, setDisplayType] = useState("");
+  const [showBanner, setShowBanner] = useState(false);
 
   // Request sessions list on mount and listen for updates.
   useEffect(() => {
-    // Ask the server for the sessions.
     socket.emit("getAllSessions");
 
     const handleUpdateSessions = (sessionsList) => {
@@ -38,10 +31,7 @@ export default function NextRacePage() {
       setSessions(sessionsList);
     };
 
-    // Listen for the full sessions update.
     socket.on("updateSessions", handleUpdateSessions);
-
-    // Also, if any session data changes, re-request the sessions.
     socket.on("sessionDataUpdate", () => {
       socket.emit("getAllSessions");
     });
@@ -52,40 +42,41 @@ export default function NextRacePage() {
     };
   }, []);
 
-  // Determine which session to display whenever the sessions list changes.
+  // Determine which session to display and whether to show the banner.
   useEffect(() => {
     if (sessions.length === 0) {
       setDisplaySession(null);
-      setDisplayType("");
+      setShowBanner(false);
       return;
     }
-    // Sort sessions by session_id (assumed numeric) in ascending order.
+    // Sort sessions by session_id in ascending order.
     const sortedSessions = sessions.slice().sort((a, b) => a.session_id - b.session_id);
 
-    // Find the active session (if any)
-    const activeSession = sortedSessions.find(s => s.session_status === "active");
-    let nextInactive;
-    if (activeSession) {
-      // Find the inactive session with a session_id greater than the active session.
-      nextInactive = sortedSessions.find(s => s.session_status === "inactive" && s.session_id > activeSession.session_id);
-    } else {
-      // If no active session exists, simply pick the first inactive session.
-      nextInactive = sortedSessions.find(s => s.session_status === "inactive");
+    // Filter sessions that have not yet started (race_start_time is null).
+    const upcoming = sortedSessions.filter(s => s.race_start_time === null);
+
+    if (upcoming.length === 0) {
+      // No upcoming sessions available.
+      setDisplaySession(null);
+      setShowBanner(false);
+      return;
     }
 
-    // If there is an active session and its race mode is "danger",
-    // then display that session with paddock instructions.
-    if (activeSession && activeSession.race_mode === "danger") {
-      setDisplaySession(activeSession);
-      setDisplayType("activeDanger");
-    } else if (nextInactive) {
-      // Otherwise, display the next inactive session.
-      setDisplaySession(nextInactive);
-      setDisplayType("nextInactive");
+    // Always show the first upcoming session.
+    const nextSession = upcoming[0];
+
+    // Find the session immediately preceding the upcoming session.
+    const previousSessions = sortedSessions.filter(s => s.session_id < nextSession.session_id);
+    const previousSession = previousSessions.length > 0 ? previousSessions[previousSessions.length - 1] : null;
+
+    // Show the paddock banner if the previous session exists and its race is no longer active.
+    if (previousSession && previousSession.race_status !== "active") {
+      setShowBanner(true);
     } else {
-      setDisplaySession(null);
-      setDisplayType("");
+      setShowBanner(false);
     }
+
+    setDisplaySession(nextSession);
   }, [sessions]);
 
   // Full screen button functionality.
@@ -95,7 +86,6 @@ export default function NextRacePage() {
     }
   };
 
-  // If no session is determined, show a placeholder.
   if (!displaySession) {
     return (
       <div className={styles.nrContainer}>
@@ -113,11 +103,11 @@ export default function NextRacePage() {
       <button className={`${styles.nrFullScreenBtn} ${styles.topRight}`} onClick={goFullScreen}>
         Full Screen
       </button>
-      {displayType === "activeDanger" ? (
+      {showBanner ? (
         <>
-          <h1 className={styles.nrTitle}>Active Race Session</h1>
+          <h1 className={styles.nrTitle}>Active Race Finished</h1>
           <div className={styles.nrEndedBanner}>
-            <h2>The Next Race is Ready</h2>
+            <h2>Race Finished</h2>
             <p>Please proceed to the paddock! 🎉</p>
           </div>
         </>
