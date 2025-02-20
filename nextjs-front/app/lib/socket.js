@@ -29,8 +29,9 @@ const query = token ? {} : { route: publicRoutes[path] || "default" };
 const isAuthenticated = !!token;
 
 const socket = io(URL, {
-  withCredentials: isAuthenticated, // Only send credentials if authenticated
-  auth: isAuthenticated ? { token } : {},
+  transports: ["websocket"],
+  withCredentials: true,
+  auth: token ? { token } : {},
   query,
 });
 

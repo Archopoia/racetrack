@@ -36,31 +36,44 @@ const httpServer = createServer(app);
 const PORT = process.env.PORT || 3001;
 let timer;
 
-/// Set up CORS dynamically
 const allowedOrigins = [
   process.env.FRONTEND_URL, // Local front-end during development
-  "https://7071-2a00-16e0-1013-aa1d-c152-bfbd-69ec-8585.ngrok-free.app", // Any Ngrok subdomain (dynamic)
 ];
+const NGROK_REGEX = /^https:\/\/.*\.ngrok-free\.app$/;
 
-// Use CORS middleware for regular HTTP requests
+// CORS Middleware for HTTP Requests
 app.use(
   cors({
-    origin: allowedOrigins,
+    origin: (origin, callback) => {
+      if (!origin || allowedOrigins.includes(origin) || NGROK_REGEX.test(origin)) {
+        callback(null, true);
+      } else {
+        callback(new Error("Not allowed by CORS"));
+      }
+    },
     methods: ["GET", "POST", "PUT", "PATCH", "DELETE", "OPTIONS"],
     allowedHeaders: ["Content-Type", "Authorization"],
     credentials: true,
   })
 );
 
-//Socket.io setup
+// Socket.io CORS setup
 const io = new Server(httpServer, {
   cors: {
-    origin: allowedOrigins,
+    origin: (origin, callback) => {
+      if (!origin || allowedOrigins.includes(origin) || NGROK_REGEX.test(origin)) {
+        callback(null, true);
+      } else {
+        callback(new Error("Not allowed by CORS"));
+      }
+    },
     methods: ["GET", "POST", "PUT", "PATCH", "DELETE", "OPTIONS"],
     allowedHeaders: ["Content-Type", "Authorization"],
     credentials: true,
   },
 });
+
+console.log("Allowed Origins:", allowedOrigins);
 
 // const io = new Server(httpServer, {
 //   cors: {

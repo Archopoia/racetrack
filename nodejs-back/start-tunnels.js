@@ -1,0 +1,49 @@
+import ngrok from "ngrok";
+import { existsSync, readFileSync, writeFileSync } from "fs";
+import { join, dirname } from "path";
+import { fileURLToPath } from "url";
+
+// Get the current directory equivalent of __dirname
+const __dirname = dirname(fileURLToPath(import.meta.url));
+
+// Path to frontend .env file
+const ENV_FILE_PATH = join(__dirname, "../nextjs-front/.env");
+
+// Function to update .env file
+function updateEnvFile(backendUrl) {
+  let envContent = "";
+
+  if (existsSync(ENV_FILE_PATH)) {
+    envContent = readFileSync(ENV_FILE_PATH, "utf-8");
+  }
+
+  // Remove existing NEXT_PUBLIC_API_URL and update it with the new one
+  const updatedEnvContent = envContent
+    .split("\n")
+    .filter((line) => !line.startsWith("NEXT_PUBLIC_API_URL="))
+    .join("\n");
+
+  const finalEnvContent = `${updatedEnvContent}\nNEXT_PUBLIC_API_URL=${backendUrl}\n`;
+
+  writeFileSync(ENV_FILE_PATH, finalEnvContent, "utf-8");
+  console.log(`✅ Updated .env file with backend URL: ${backendUrl}`);
+}
+
+// Main function to start ngrok and update .env
+async function startTunnels() {
+  try {
+    console.log("🚀 Starting ngrok tunnels...");
+    const backendUrl = await ngrok.connect({ configPath: './ngrok.yml', name: 'backend' });
+    const frontendUrl = await ngrok.connect({ configPath: './ngrok.yml', name: 'frontend' });
+
+    console.log(`✅ Ngrok backend URL: ${backendUrl}`);
+    console.log(`✅ Ngrok frontend URL: ${frontendUrl}`);
+
+    updateEnvFile(backendUrl);  // Update the backend URL in the .env file
+  } catch (error) {
+    console.error("❌ Error starting ngrok:", error.message);
+    process.exit(1);
+  }
+}
+
+startTunnels();
