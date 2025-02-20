@@ -36,16 +36,18 @@ const httpServer = createServer(app);
 const PORT = process.env.PORT || 3001;
 let timer;
 
-const allowedOrigins = [
-  process.env.FRONTEND_URL, // Local front-end during development
-];
+const allowedOrigins = [process.env.FRONTEND_URL];
 const NGROK_REGEX = /^https:\/\/.*\.ngrok-free\.app$/;
 
 // CORS Middleware for HTTP Requests
 app.use(
   cors({
     origin: (origin, callback) => {
-      if (!origin || allowedOrigins.includes(origin) || NGROK_REGEX.test(origin)) {
+      if (
+        !origin ||
+        allowedOrigins.includes(origin) ||
+        NGROK_REGEX.test(origin)
+      ) {
         callback(null, true);
       } else {
         callback(new Error("Not allowed by CORS"));
@@ -61,7 +63,11 @@ app.use(
 const io = new Server(httpServer, {
   cors: {
     origin: (origin, callback) => {
-      if (!origin || allowedOrigins.includes(origin) || NGROK_REGEX.test(origin)) {
+      if (
+        !origin ||
+        allowedOrigins.includes(origin) ||
+        NGROK_REGEX.test(origin)
+      ) {
         callback(null, true);
       } else {
         callback(new Error("Not allowed by CORS"));
@@ -74,24 +80,6 @@ const io = new Server(httpServer, {
 });
 
 console.log("Allowed Origins:", allowedOrigins);
-
-// const io = new Server(httpServer, {
-//   cors: {
-//     origin: (origin, callback) => {
-//       const allowedOrigins = [process.env.FRONTEND_URL]; // Explicitly allow the frontend URL
-//       const wildcardDomain = /\.ngrok-free\.app$/; // ✅ Corrected regex to allow any ngrok subdomain
-
-//       if (!origin || allowedOrigins.includes(origin) || wildcardDomain.test(origin)) {
-//         callback(null, origin); // ✅ MUST return the exact origin, NOT "*"
-//       } else {
-//         callback(new Error("Not allowed by CORS"));
-//       }
-//     },
-//     methods: ["GET", "POST", "PUT", "PATCH", "DELETE", "OPTIONS"],
-//     allowedHeaders: ["Content-Type", "Authorization"],
-//     credentials: true, // ✅ Ensures cookies & authentication headers are sent
-//   },
-// });
 
 app.use(express.json());
 app.use(cookieParser());
@@ -815,7 +803,6 @@ io.on("connection", (socket) => {
       }
     );
   });
-
 
   socket.on("disconnect", () => {
     console.log("✔️ Socket user successfully disconnected");

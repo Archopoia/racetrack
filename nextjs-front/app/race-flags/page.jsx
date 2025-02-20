@@ -10,26 +10,7 @@ export default function raceFlags() {
   const [sessionId, setSessionId] = useState();
   const [isFullscreen, setIsFullscreen] = useState(false);
 
-  // Make initial socket connection
-  useEffect(() => {
-    function onConnect() {
-      setIsConnected(true);
-    }
-
-    function onDisconnect() {
-      setIsConnected(false);
-    }
-
-    socket.on("connect", onConnect);
-    socket.on("disconnect", onDisconnect);
-
-    return () => {
-      socket.off("connect", onConnect);
-      socket.off("disconnect", onDisconnect);
-    };
-  }, []);
-
-  // Get initial raceMode
+   // Get initial raceMode
   useEffect(() => {
     if (!sessionId) return;
     socket.emit("getRaceMode", { sessionId });

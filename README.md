@@ -47,13 +47,13 @@ Each interface serves a specific role in the racetrack system.
 
 | Interface          | Route                                                                            | Description                                             |
 | ------------------ | -------------------------------------------------------------------------------- | ------------------------------------------------------- |
-| **Front Desk**     | [http://localhost:3000/front-desk](http://localhost:3000/front-desk)             | Configure race sessions, add/remove drivers.            |
-| **Race Control**   | [http://localhost:3000/race-control](http://localhost:3000/race-control)         | Start/end races, change race mode, track race progress. |
-| **Lap Tracker**    | [http://localhost:3000/lap-line-tracker](http://localhost:3000/lap-line-tracker) | Track when cars cross the lap line.                     |
-| **Leaderboard**    | [http://localhost:3000/leader-board](http://localhost:3000/leader-board)         | View live race standings, lap times, and flag status.   |
-| **Next Race**      | [http://localhost:3000/next-race](http://localhost:3000/next-race)               | Show upcoming races and car assignments.                |
-| **Race Countdown** | [http://localhost:3000/race-countdown](http://localhost:3000/race-countdown)     | Display the remaining time for the current race.        |
-| **Race Flag**      | [http://localhost:3000/race-flags](http://localhost:3000/race-flags)             | Displays the current race mode as a flag.               |
+| **Front Desk**     | [https:*.ngrok-free.app/front-desk](https:*.ngrok-free.app/front-desk)             | Configure race sessions, add/remove drivers.            |
+| **Race Control**   | [https:*.ngrok-free.app/race-control](https:*.ngrok-free.app/race-control)         | Start/end races, change race mode, track race progress. |
+| **Lap Tracker**    | [https:*.ngrok-free.app/lap-line-tracker](https:*.ngrok-free.app/lap-line-tracker) | Track when cars cross the lap line.                     |
+| **Leaderboard**    | [https:*.ngrok-free.app/leader-board](https:*.ngrok-free.app/leader-board)         | View live race standings, lap times, and flag status.   |
+| **Next Race**      | [https:*.ngrok-free.app/next-race](https:*.ngrok-free.app/next-race)               | Show upcoming races and car assignments.                |
+| **Race Countdown** | [https:*.ngrok-free.app/race-countdown](https:*.ngrok-free.app/race-countdown)     | Display the remaining time for the current race.        |
+| **Race Flag**      | [https:*.ngrok-free.app/race-flags](https:*.ngrok-free.app/race-flags)             | Displays the current race mode as a flag.               |
 
 ---
 
@@ -81,7 +81,12 @@ npm install
 cd ../nodejs-back
 npm install
 ```
-
+### Start the Ngrok tunnels:
+```bash
+cd ../nodejs-back
+node start-tunnels.js
+```
+The URLs for tunnels will be shown on the console
 ### Start the Frontend (Next.js):
 
 ```bash
@@ -132,7 +137,7 @@ The variables are stored in ./racetrack/nodejs-back/.env file
 
 ```bash
 PORT=3001
-FRONTEND_URL=http://localhost:3000
+FRONTEND_URL=https:*.ngrok-free.app
 JWT_SECRET=secret
 SECURITY_KEY=test
 RECEPTIONIST_KEY=test
@@ -147,7 +152,7 @@ For the dev environment, we have used filler values of "test" for each variable.
 
 ### ⚡ **Creating a Race Session**
 
-1. Log into [/front-desk](http://localhost:3000/front-desk) using the **Receptionist** account and key.
+1. Log into [/front-desk](https:*.ngrok-free.app/front-desk) using the **Receptionist** account and key.
 2. For each driver: add an unique name, click "Add Driver", and assign car number.
 3. Once all drivers are added, click "Create Race Session". New race session is created and visible on the right side.
 4. You can also edit and delete added sessions using the "Edit" and "Delete" buttons.
@@ -155,7 +160,7 @@ For the dev environment, we have used filler values of "test" for each variable.
 
 ### 🏁 **Starting a Race**
 
-1. Log into [/race-control](http://localhost:3000/race-control) using the **Safety Official** account and key.
+1. Log into [/race-control](https:*.ngrok-free.app/race-control) using the **Safety Official** account and key.
 2. Click **"Start Race"**.
 3. The **leaderboard updates** and **race mode changes to Safe**.
 4. The countdown begins.  
@@ -163,7 +168,7 @@ For the dev environment, we have used filler values of "test" for each variable.
 
 ### 🏎 **Recording Lap Times**
 
-1. Log into [/lap-line-tracker](http://localhost:3000/lap-line-tracker) using the **Lap-line Observer** account and key.
+1. Log into [/lap-line-tracker](https:*.ngrok-free.app/lap-line-tracker) using the **Lap-line Observer** account and key.
 2. As cars pass the lap line, they press the corresponding **large button** for that car.
 3. The **leaderboard updates in real time**.
    ![Lap-Line-Tracker](./nextjs-front/app/components/images/tracker.jpg)
@@ -172,21 +177,21 @@ For the dev environment, we have used filler values of "test" for each variable.
 
 There are four screens for observing the race:
 
-1. Open [/leader-board](http://localhost:3000/leader-board) to see who has currenty the fastest lap.
+1. Open [/leader-board](https:*.ngrok-free.app/leader-board) to see who has currenty the fastest lap.
    ![Leader-Board](./nextjs-front/app/components/images/leader.jpg)
 
-2. Open [/next-race](http://localhost:3000/next-race) to see upcoming race sessions and drivers info.
+2. Open [/next-race](https:*.ngrok-free.app/next-race) to see upcoming race sessions and drivers info.
    ![Next-Race](./nextjs-front/app/components/images/next.jpg)
 
-3. Open [/race-countdown](http://localhost:3000/race-countdown) to see how much time is to the end of the race.
+3. Open [/race-countdown](https:*.ngrok-free.app/race-countdown) to see how much time is to the end of the race.
    ![Race-Countdown](./nextjs-front/app/components/images/countdown.jpg)
 
-4. Open [/race-flags](http://localhost:3000/next-race) to see current race mode flags.
+4. Open [/race-flags](https:*.ngrok-free.app/next-race) to see current race mode flags.
    ![Race-Flags](./nextjs-front/app/components/images/flags.jpg)
 
 ### 🏆 **Ending a Race**
 
-1. Log into [/race-control](http://localhost:3000/race-control) using the **Safety Official** account and key.
+1. Log into [/race-control](https:*.ngrok-free.app/race-control) using the **Safety Official** account and key.
 2. Click **"End Race"**.
 3. The race mode changes to **"Finish"**, and the **chequered flag** is displayed.
 4. Race results are saved, and the next race session is prepared.
