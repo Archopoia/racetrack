@@ -8,13 +8,14 @@ import styles from './NextRace.module.css';
  * NextRacePage
  *
  * This page displays the next upcoming race session.
- * It always shows the first session that has not yet started (i.e. with race_start_time === null).
+ * It always shows the first session that has not yet started (i.e. where race_start_time is null).
  *
- * Additionally, if there is more than one session and the immediately preceding session (i.e. the one with the highest session_id
- * less than the upcoming session) has already finished (its race_status is not "active"), then a banner is displayed prompting:
+ * Additionally, if the immediately preceding session (i.e. the one with the highest session_id less than the upcoming session)
+ * has its session_status set to "inactive" (i.e. the session is ended), then a banner is displayed prompting:
  * "Race Finished, please proceed to the paddock! 🎉"
  *
- * If only one session exists (and it has not started), it is shown even if there is no “next session.”
+ * Once the upcoming session starts (its race_start_time gets a value) the banner is cleared
+ * and the page updates to show the subsequent upcoming session.
  */
 export default function NextRacePage() {
   const [sessions, setSessions] = useState([]);
@@ -34,43 +35,31 @@ export default function NextRacePage() {
     socket.on("sessionDataUpdate", () => {
       socket.emit("getAllSessions");
     });
+    socket.on("raceSessionCreated", () => {
+      socket.emit("getAllSessions");
+    });
 
     return () => {
       socket.off("updateSessions", handleUpdateSessions);
       socket.off("sessionDataUpdate");
+      socket.off("raceSessionCreated");
     };
   }, []);
 
-  // Determine which session to display and whether to show the banner.
+  // Determine which session to display and whether to show the paddock banner.
   useEffect(() => {
     if (sessions.length === 0) {
       setDisplaySession(null);
       setShowBanner(false);
       return;
     }
-
     // Sort sessions by session_id in ascending order.
     const sortedSessions = sessions.slice().sort((a, b) => a.session_id - b.session_id);
 
-    // If only one session exists, use that session (if it hasn't started yet).
-    if (sortedSessions.length === 1) {
-      const onlySession = sortedSessions[0];
-      // Only display it if its race hasn't started.
-      if (onlySession.race_start_time === null) {
-        setDisplaySession(onlySession);
-      } else {
-        setDisplaySession(null);
-      }
-      setShowBanner(false);
-      return;
-    }
-
-    // When more than one session exists:
     // Filter sessions that have not yet started (race_start_time is null).
     const upcoming = sortedSessions.filter(s => s.race_start_time === null);
 
     if (upcoming.length === 0) {
-      // No upcoming sessions available.
       setDisplaySession(null);
       setShowBanner(false);
       return;
@@ -79,18 +68,24 @@ export default function NextRacePage() {
     // Always show the first upcoming session.
     const nextSession = upcoming[0];
 
-    // Find the session immediately preceding the upcoming session.
+    // Determine whether to show the paddock banner.
+    // Instead of checking race_status, we now check if the previous session's session_status is "inactive"
+    let shouldShowBanner = false;
     const previousSessions = sortedSessions.filter(s => s.session_id < nextSession.session_id);
-    const previousSession = previousSessions.length > 0 ? previousSessions[previousSessions.length - 1] : null;
-
-    // Show the paddock banner if the previous session exists and its race is not active.
-    if (previousSession && previousSession.race_status !== "active") {
-      setShowBanner(true);
+    if (previousSessions.length > 0) {
+      const previousSession = previousSessions[previousSessions.length - 1];
+      if (previousSession.session_status === "inactive") {
+        shouldShowBanner = true;
+      }
     } else {
-      setShowBanner(false);
+      // If there is no previous session, you might still want to show the banner.
+      // Uncomment the following line if you wish to always show the banner when there is only one session.
+      // shouldShowBanner = true;
+      shouldShowBanner = false;
     }
 
     setDisplaySession(nextSession);
+    setShowBanner(shouldShowBanner);
   }, [sessions]);
 
   // Full screen button functionality.
@@ -119,9 +114,9 @@ export default function NextRacePage() {
       </button>
       {showBanner ? (
         <>
-          <h1 className={styles.nrTitle}>Active Race Finished</h1>
+          <h1 className={styles.nrTitle}>Race Finished</h1>
           <div className={styles.nrEndedBanner}>
-            <h2>Last Race Finished</h2>
+            <h2>Race Finished</h2>
             <p>Please proceed to the paddock! 🎉</p>
           </div>
         </>
