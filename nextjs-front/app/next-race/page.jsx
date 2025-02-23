@@ -4,19 +4,6 @@ import { useEffect, useState } from 'react';
 import socket from '../lib/socket';
 import styles from './NextRace.module.css';
 
-/**
- * NextRacePage
- *
- * This page displays the next upcoming race session.
- * It always shows the first session that has not yet started (i.e. where race_start_time is null).
- *
- * Additionally, if the immediately preceding session (i.e. the one with the highest session_id less than the upcoming session)
- * has its session_status set to "inactive" (i.e. the session is ended), then a banner is displayed prompting:
- * "Race Finished, please proceed to the paddock! 🎉"
- *
- * Once the upcoming session starts (its race_start_time gets a value) the banner is cleared
- * and the page updates to show the subsequent upcoming session.
- */
 export default function NextRacePage() {
   const [sessions, setSessions] = useState([]);
   const [displaySession, setDisplaySession] = useState(null);
@@ -65,11 +52,9 @@ export default function NextRacePage() {
       return;
     }
 
-    // Always show the first upcoming session.
+
     const nextSession = upcoming[0];
 
-    // Determine whether to show the paddock banner.
-    // Instead of checking race_status, we now check if the previous session's session_status is "inactive"
     let shouldShowBanner = false;
     const previousSessions = sortedSessions.filter(s => s.session_id < nextSession.session_id);
     if (previousSessions.length > 0) {
@@ -78,9 +63,6 @@ export default function NextRacePage() {
         shouldShowBanner = true;
       }
     } else {
-      // If there is no previous session, you might still want to show the banner.
-      // Uncomment the following line if you wish to always show the banner when there is only one session.
-      // shouldShowBanner = true;
       shouldShowBanner = false;
     }
 
