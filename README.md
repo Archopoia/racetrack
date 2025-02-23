@@ -37,7 +37,7 @@ The system tracks lap times, displays race progress, and updates race modes inst
 
 ✔ Receptionist can manualy assign cars to drivers.  
 ✔ Session data and countdown timer is persisted after a restart.  
-✔ Safety Official can view all upcoming sessions automatically.
+✔ Safety Official can view all upcoming sessions automatically.  
 ✔ Storing past race session data for reporting and analytics.
 
 ---
