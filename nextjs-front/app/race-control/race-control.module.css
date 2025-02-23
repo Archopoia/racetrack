@@ -1,0 +1,347 @@
+.bodyWrapper {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 40px;
+}
+
+.h1 {
+  color: black;
+  font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto,
+    Oxygen, Ubuntu, Cantarell, "Open Sans", "Helvetica Neue", sans-serif;
+  font-style: italic;
+  font-weight: 700;
+  margin: 0;
+}
+
+.h2 {
+  color: black;
+  font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto,
+    Oxygen, Ubuntu, Cantarell, "Open Sans", "Helvetica Neue", sans-serif;
+  font-weight: bold;
+  margin: 0;
+}
+
+.p {
+  color: black;
+  font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto,
+    Oxygen, Ubuntu, Cantarell, "Open Sans", "Helvetica Neue", sans-serif;
+  font-size: 20px;
+  margin: 0;
+  flex: 1;
+}
+
+.sessionStatus {
+  background-color: white;
+  width: 500px;
+}
+
+.head {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  width: 100%;
+  width: 500px;
+}
+
+.sessionButtons {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  width: 100%;
+}
+
+.logout {
+  margin: 0;
+  background-color: rgb(255, 255, 255);
+  border: solid black 2px;
+  border-radius: 5px;
+  font-size: 10px;
+  padding: 3px 6px;
+  font-weight: 500;
+}
+
+.logout:hover {
+  transform: scale(1.05);
+  background-color: #f0f0f0;
+  transition: transform 0.2s ease, background-color 0.2s ease;
+}
+
+.logout:active {
+  transform: scale(0.95);
+  background-color: #e0e0e0;
+}
+
+.sessionBtn {
+  margin-left: 20px;
+  background-color: rgb(255, 255, 255);
+  border: solid black 2px;
+  border-radius: 5px;
+  font-size: 10px;
+  padding: 3px 6px;
+  font-weight: 500;
+}
+
+.sessionBtn:hover {
+  transform: scale(1.05);
+  background-color: #f0f0f0;
+  transition: transform 0.2s ease, background-color 0.2s ease;
+}
+
+.sessionBtn:active {
+  transform: scale(0.95);
+  background-color: #e0e0e0;
+}
+
+.statusList {
+  margin-top: 10px;
+  padding: 15px;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  align-items: self-start;
+  height: 100%;
+}
+
+.timeRemaining {
+  background-color: white;
+  width: 500px;
+}
+
+#timer,
+.timerBtn,
+.modeBtn,
+.raceData,
+.statusList {
+  border: solid black 2px;
+  border-radius: 10px;
+}
+
+#timer {
+  background-color: white;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 10px;
+  font-size: 40px;
+  margin: 10px 0 10px 0;
+}
+
+.timerBtnContainer {
+  display: flex;
+  gap: 10px;
+  width: 100%;
+}
+
+.timerBtn {
+  flex: 1;
+  padding: 10px;
+  margin: 0;
+  background-color: white;
+  color: black;
+  cursor: pointer;
+  text-align: center;
+  font-size: 20px;
+  transition: all 0.2s ease;
+}
+
+.timerBtnA {
+  border-color: red;
+  border-width: 3px;
+}
+
+.timerBtnI {
+  border-color: rgb(0, 198, 30);
+  border-width: 3px;
+}
+
+.disabledBtn {
+  border-color: rgb(199, 200, 200);
+  border-width: 2px;
+  background-color: rgb(234, 233, 233);
+  color: rgb(154, 156, 156);
+  pointer-events: none;
+}
+
+.modeBtn.disabledBtn {
+  border-color: rgb(199, 200, 200);
+  border-width: 2px;
+  background-color: rgb(234, 233, 233);
+  color: rgb(154, 156, 156);
+  pointer-events: none;
+}
+
+.modeBtn.safe {
+  background-color: rgb(123, 253, 123);
+}
+
+.modeBtn.hazard {
+  background-color: rgb(253, 229, 123);
+}
+
+.modeBtn.danger {
+  background-color: rgb(253, 123, 123);
+}
+
+.modeBtn.finish {
+  background: repeating-linear-gradient(
+    45deg,
+    /* Diagonal stripes */ rgb(192, 192, 192) 0,
+    /* Start black */ rgb(192, 192, 192) 10px,
+    /* Black stripe thickness */ white 10px,
+    /* Start white */ white 20px /* White stripe thickness */
+  );
+}
+
+.timerBtnI:hover {
+  background-color: #c1fcdc;
+  transform: scale(1.05);
+}
+
+.timerBtnA:hover {
+  background-color: #fcc1c1;
+  transform: scale(1.05);
+}
+
+.timerBtn:active {
+  background-color: #00ff73;
+  transform: scale(0.95);
+}
+
+.modeBtnContainer {
+  display: flex;
+  gap: 10px;
+  width: 100%;
+  margin-top: 10px;
+}
+
+.modeBtn {
+  flex: 1;
+  padding: 10px;
+  margin: 0;
+  background-color: white;
+  color: black;
+  cursor: pointer;
+  text-align: center;
+  font-size: 20px;
+  transition: all 0.2s ease;
+}
+
+.modeBtn:hover {
+  transform: scale(1.05);
+}
+
+.modeBtn:active {
+  background-color: #00ff73;
+  transform: scale(0.95);
+}
+
+.raceModes {
+  background-color: white;
+  width: 500px;
+}
+
+.currentRace {
+  background-color: white;
+  width: 500px;
+  min-width: 200px;
+  flex: 1;
+}
+
+.raceData {
+  font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto,
+    Oxygen, Ubuntu, Cantarell, "Open Sans", "Helvetica Neue", sans-serif;
+  padding: 10px 0;
+  margin-top: 10px;
+}
+
+.raceTable {
+  text-align: left;
+  table-layout: auto;
+  width: 100%;
+}
+
+.raceTable th,
+.raceTable td {
+  padding: 0 20px;
+  text-align: left;
+  font-size: 20px;
+}
+.raceTable th:nth-child(1),
+.raceTable td:nth-child(1) {
+  width: 50%;
+}
+
+@media (max-width: 768px) {
+  .sessionStatus,
+  .timeRemaining,
+  .raceModes,
+  .currentRace,
+  .head {
+    width: 95%;
+    max-width: 500px;
+    height: auto;
+  }
+
+  .sessionButtons div {
+    display: flex;
+    flex-direction: row;
+  }
+
+  .sessionBtn {
+    flex: 1;
+    min-width: 60px;
+    text-align: center;
+    white-space: nowrap;
+  }
+
+  .raceData {
+    overflow-x: auto;
+    display: block;
+    width: 100%;
+  }
+
+  .raceTable {
+    width: 100%;
+    table-layout: fixed;
+    font-size: 12px;
+    border-collapse: collapse;
+  }
+
+  .raceTable thead {
+    display: table;
+    width: 100%;
+  }
+
+  .raceTable tbody {
+    display: table;
+    width: 100%;
+  }
+
+  .raceTable th,
+  .raceTable td {
+    font-size: 12px;
+    padding: 5px;
+    text-align: left;
+    word-wrap: break-word;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  .raceTable th:nth-child(1),
+  .raceTable td:nth-child(1) {
+    width: 30%;
+  }
+
+  .raceTable th:nth-child(2),
+  .raceTable td:nth-child(2),
+  .raceTable th:nth-child(3),
+  .raceTable td:nth-child(3),
+  .raceTable th:nth-child(4),
+  .raceTable td:nth-child(4),
+  .raceTable th:nth-child(5),
+  .raceTable td:nth-child(5) {
+    width: 14%;
+  }
+}

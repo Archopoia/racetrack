@@ -1,0 +1,208 @@
+
+
+.listTitle {
+  font-size: 2.8rem;
+  color: #000000;
+  text-align: center;
+  margin-bottom: 1.5rem;
+  font-weight: 700;
+}
+
+.raceList {
+  display: flex;
+  flex-direction: column;
+  gap: 1.5rem;
+}
+
+.raceCard {
+  border: 2px solid #000000;
+  border-radius: 12px;
+  padding: 1.8rem;
+  background: #eeeeee;
+  box-shadow: 0 4px 10px rgba(0,0,0,0.1);
+  transition: transform 0.3s ease, box-shadow 0.3s ease;
+}
+
+.raceCard:hover {
+  background: #ffffff;
+  transform: translateY(-5px);
+  box-shadow: 0 8px 20px rgba(0,0,0,0.2);
+}
+
+.raceHeader {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: 1rem;
+}
+
+.raceId {
+  font-size: 1.8rem;
+  font-weight: 600;
+  color: #000000;
+}
+
+.actionButtons {
+  display: flex;
+  gap: 0.5rem;
+}
+
+.actionButton {
+  background: #d9534f;
+  color: #ffffff;
+  border: none;
+  border-radius: 8px;
+  font-size: 1.1rem;
+  cursor: pointer;
+  transition: transform 0.3s ease, background 0.3s ease;
+}
+
+.actionButton:hover {
+  transform: scale(1.05);
+  background: #c9302c;
+}
+
+.raceDetails {
+  background: #ffffff;
+  padding: 1.5rem 2rem;
+  border-radius: 12px;
+  margin-top: 1.5rem;
+  font-size: 1.4rem;
+  color: #000000;
+  border: 2px solid #000000;
+}
+
+.raceDetails p {
+  margin: 0.8rem 0;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  font-size: 1.3rem;
+  color: #000000;
+}
+
+.raceDetails p strong {
+  font-weight: 700;
+  width: 140px;
+  color: #000000;
+}
+
+.raceDetails p span {
+  text-align: right;
+  font-style: italic;
+  color: #000000;
+}
+
+.editForm {
+  margin-top: 1rem;
+  padding: 1rem;
+  border-top: 2px solid #000000;
+}
+
+.formGroup {
+  display: flex;
+  align-items: center;
+  margin-bottom: 1rem;
+}
+
+.formLabel {
+  width: 160px;
+  font-size: 1.2rem;
+  font-weight: 600;
+  text-align: right;
+  margin-right: 1rem;
+  color: #000000;
+}
+
+.formInput,
+.formSelect {
+  flex: 1;
+  padding: 0.75rem;
+  font-size: 1.1rem;
+  border: 2px solid #000000;
+  border-radius: 8px;
+  background: #ffffff;
+  color: #000000;
+  transition: border-color 0.3s ease;
+}
+
+.formInput:focus,
+.formSelect:focus {
+  border-color: #000000;
+  outline: none;
+}
+
+.formActions {
+  display: flex;
+  gap: 1rem;
+  margin-top: 1rem;
+}
+
+.submitButton {
+  background: #d9534f;
+  color: #ffffff;
+  border: none;
+  border-radius: 10px;
+  padding: 1rem;
+  font-size: 1.2rem;
+  cursor: pointer;
+  transition: background 0.3s ease, transform 0.3s ease;
+  width: 100%;
+}
+
+.submitButton:hover {
+  transform: scale(1.03);
+  background: #c9302c;
+}
+
+.cancelButton {
+  background: #ccc;
+  color: #000;
+  border: none;
+  border-radius: 10px;
+  padding: 1rem;
+  font-size: 1.2rem;
+  cursor: pointer;
+  transition: background 0.3s ease;
+  width: 100%;
+}
+
+.cancelButton:hover {
+  background: #b3b3b3;
+}
+
+.noRaces,
+.noDrivers {
+  text-align: center;
+  font-size: 1.2rem;
+  color: #000000;
+}
+
+.driversTitle {
+  font-size: 1.4rem;
+  font-weight: 600;
+  color: #000000;
+  margin-top: 1rem;
+  margin-bottom: 0.5rem;
+}
+
+.addBtn {
+  background: #d9534f;
+  color: #ffffff;
+  border: 2px solid #000000;
+  border-radius: 8px;
+  padding: 0.8rem 1.2rem;
+  font-size: 1.1rem;
+  cursor: pointer;
+  margin-top: 0.5rem;
+  transition: transform 0.3s ease, background 0.3s ease;
+}
+
+.addBtn:hover {
+  transform: scale(1.05);
+  background: #c9302c;
+}
+
+.activeSession {
+  background-color: rgba(255, 0, 0, 0.1);
+}

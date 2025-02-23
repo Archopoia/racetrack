@@ -1,0 +1,98 @@
+
+.container {
+  min-height: 100vh;
+  width: 100%;
+  background: #d7d7d7;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-family: sans-serif;
+  color: #000000;
+}
+
+.card {
+  background: #ffffff;
+  padding: 2rem;
+  border: 2px solid #000000;
+  border-radius: 16px;
+  max-width: 400px;
+  width: 100%;
+  box-shadow: 0 8px 20px rgba(0,0,0,0.1);
+}
+
+.title {
+  text-align: center;
+  font-size: 2.8rem;
+  color: #000000;
+  margin-bottom: 1.5rem;
+  font-weight: 700;
+}
+
+.form {
+  display: flex;
+  flex-direction: column;
+  gap: 1.5rem;
+}
+
+.formGroup {
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+}
+
+.label {
+  font-size: 1.2rem;
+  color: #000000;
+  font-weight: 600;
+}
+
+.input {
+  padding: 0.75rem;
+  font-size: 1.1rem;
+  border: 2px solid #000000;
+  border-radius: 8px;
+  background: #ffffff;
+  color: #000000;
+}
+
+.input:focus {
+  border-color: #000000;
+  outline: none;
+}
+
+.error {
+  text-align: center;
+  color: #000000;
+  font-size: 1.1rem;
+}
+
+.button {
+  width: 100%;
+  background: #d9534f;
+  color: #ffffff;
+  padding: 1rem;
+  font-size: 1.3rem;
+  border: none;
+  border-radius: 10px;
+  cursor: pointer;
+  transition: transform 0.3s ease, background 0.3s ease;
+}
+
+.button:hover {
+  transform: scale(1.03);
+  background: #c9302c;
+}
+
+.roleSelection {
+  display: flex;
+  flex-direction: column;
+  gap: 0.8rem;
+}
+
+.roleOption {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  font-size: 1.1rem;
+  color: #000000;
+}
