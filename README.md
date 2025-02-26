@@ -4,9 +4,9 @@
 
 - [1. Introduction](#1-introduction)
 - [2. Features](#2-features)
-- [3. User Interfaces](#3-user-interfaces)
-- [4. Installation & Setup](#4-installation--setup)
-- [5. Environment Variables](#5-environment-variables)
+- [3. Technologies Used](#3-technologies-used)
+- [4. User Interfaces](#4-user-interfaces)
+- [5. Installation & Setup](#5-installation--setup)
 - [6. Usage Guide](#6-usage-guide)
 - [7. Security & Authentication](#7-security--authentication)
 
@@ -42,7 +42,18 @@ The system tracks lap times, displays race progress, and updates race modes inst
 
 ---
 
-## 3. User Interfaces
+## 3. Technologies Used
+
+This project leverages several key technologies to provide a robust and real-time race management system:
+
+- **Node.js**: Used for the backend server to handle API requests, manage race sessions, and provide real-time updates using Socket.IO.
+- **Express.js**: A web application framework for Node.js, used to build the backend API and handle HTTP requests.
+- **Next.js**: A React framework used for building the frontend user interfaces, providing server-side rendering and static site generation.
+- **React**: A JavaScript library for building user interfaces, used in conjunction with Next.js to create dynamic and responsive web pages.
+- **Socket.IO**: Enables real-time, bidirectional communication between the server and clients, used for updating race progress and other real-time data.
+- **Ngrok**: Provides secure tunnels to localhost, allowing the frontend interfaces to be accessible from the internet with dynamic URLs.
+
+## 4. User Interfaces
 
 🚨 User interfaces are accessible from dynamic Ngrok URLs from the Internet.
 
@@ -66,22 +77,22 @@ PS! The exact Ngrok frontend domain is dynamic and regenerated during every star
 
 ---
 
-## 4. Installation & Setup
+## 5. Installation & Setup
 
-### 4.0. Prerequisites:
+### 5.0. Prerequisites:
 
 - **Node.js** (v16+ recommended)
 - **npm** (or **yarn**)
 - **A terminal or command prompt**
 
-### 4.1. Clone the Repository:
+### 5.1. Clone the Repository:
 
 ```bash
 git clone https://gitea.kood.tech/huguesdepingon/racetrack.git
 cd racetrack
 ```
 
-### 4.2. Install Dependencies:
+### 5.2. Install Dependencies:
 
 ```bash
 cd nextjs-front
@@ -91,19 +102,49 @@ cd ../nodejs-back
 npm install
 ```
 
-### 4.3. Start the Ngrok tunnels:
+### 5.3. Create the .env file for Environment Variables:
+
+The server **will not start** unless the required environment variables are set.
+
+The variables are stored in ./racetrack/nodejs-back/.env file
+
+1. Navigate to the `nodejs-back` directory:
+
+   ```bash
+   cd ../nodejs-back
+   ```
+2. Create a new file named .env:
+
+   ```bash
+   touch .env
+   ```
+
+3. Open the .env file and add the following content:
+
+```bash
+PORT=3001
+FRONTEND_URL=http://localhost:3000/
+JWT_SECRET=secret
+SECURITY_KEY=test
+RECEPTIONIST_KEY=test
+TRACKER_KEY=test
+```
+
+For the dev environment, we have used filler values of "test" for each variable.
+
+### 5.4. Start the Ngrok tunnels:
 
 ```bash
 cd ../nodejs-back
 node start-tunnels.js
 ```
 
-The URLs for tunnels will be shown on the console
+The URLs for tunnels will be shown on the console.
 
-### 4.4. Start the Frontend (Next.js):
+### 5.5. Start the Frontend (Next.js):
 
 ```bash
-cd nextjs-front
+cd ../nextjs-front
 ```
 
 Build the application
@@ -124,7 +165,11 @@ To start Next.js in **development mode**, use:
 npm run dev
 ```
 
-### 4.5. Start the Backend (Node.js):
+### 5.6. Start the Backend (Node.js):
+
+```bash
+cd ../nodejs-back
+```
 
 To start the server in **production mode** (with a 10-minute timer), use:
 
@@ -137,27 +182,6 @@ To start the server in **developer mode** (with a 1-minute timer), use:
 ```bash
 npm run dev
 ```
-
----
-
-## 5. Environment Variables
-
-The server **will not start** unless the required environment variables are set.
-
-The variables are stored in ./racetrack/nodejs-back/.env file
-
-### Example File for MVP:
-
-```bash
-PORT=3001
-FRONTEND_URL=https:*.ngrok-free.app
-JWT_SECRET=secret
-SECURITY_KEY=test
-RECEPTIONIST_KEY=test
-TRACKER_KEY=test
-```
-
-For the dev environment, we have used filler values of "test" for each variable.
 
 ---
 
