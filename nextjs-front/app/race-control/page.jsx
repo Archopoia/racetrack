@@ -164,9 +164,21 @@ export default function Home() {
         setRemainingTime("");
         setWinnerDriverId("");
       } else {
-        // If sessions exist, set sessionId to the lowest available
-        setSessionId(
-          Math.min(...sessionIds.map((session) => session.session_id))
+        // Find the smallest sessionId from the incoming data
+        const smallestSessionId = Math.min(
+          ...sessionIds.map((session) => session.session_id)
+        );
+
+        // Check if the current global sessionId exists and is greater than the smallest sessionId
+        if (sessionId === undefined) {
+          console.log(`✅ Keeping current sessionId: ${sessionId}`);
+          return; // Do not update sessionId
+        }
+
+        // Otherwise, update sessionId to the smallest available one
+        setSessionId(smallestSessionId);
+        console.log(
+          `🔄 Updated sessionId from old: ${sessionId} to: ${smallestSessionId}`
         );
       }
 
@@ -243,13 +255,22 @@ export default function Home() {
   }, []);
 
   // Update active sessionId to smallest
+  // useEffect(() => {
+  //   if (allSessionIds.length > 0) {
+  //     setSessionId(
+  //       Math.min(...allSessionIds.map((session) => session.session_id))
+  //     );
+  //   }
+  // }, [allSessionIds]);
   useEffect(() => {
-    if (allSessionIds.length > 0) {
-      setSessionId(
-        Math.min(...allSessionIds.map((session) => session.session_id))
+    if (allSessionIds.length > 0 && !sessionId) {
+      const smallestSessionId = Math.min(
+        ...allSessionIds.map((session) => session.session_id)
       );
+      console.log(`🔄 Setting initial sessionId: ${smallestSessionId}`);
+      setSessionId(smallestSessionId);
     }
-  }, [allSessionIds]);
+  }, [allSessionIds]); // Keep dependency array as is
 
   // TEST
   useEffect(() => {
