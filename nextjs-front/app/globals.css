@@ -1,3 +1,20 @@
-p {
-  color: rgb(124, 0, 0);
+/* globals.css */
+body {
+  font-family: Arial, sans-serif; /* Makes the font regular (not Times New Roman) */
+  color: black; /* Sets all text to black */
+  font-size: 18px; /* Makes the text a bit larger */
+}
+
+h1,
+h2 {
+  font-weight: bold;
+}
+
+a {
+  color: blue;
+  text-decoration: underline; /* Optional: removes underline from links */
+}
+
+a:hover {
+  text-decoration: underline;
 }

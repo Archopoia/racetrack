@@ -10,36 +10,50 @@ const __dirname = dirname(fileURLToPath(import.meta.url));
 const ENV_FILE_PATH = join(__dirname, "../nextjs-front/.env");
 
 // Function to update .env file
-function updateEnvFile(backendUrl) {
+function updateEnvFile(backendUrl, frontendUrl) {
   let envContent = "";
 
   if (existsSync(ENV_FILE_PATH)) {
     envContent = readFileSync(ENV_FILE_PATH, "utf-8");
   }
 
-  // Remove existing NEXT_PUBLIC_API_URL and update it with the new one
+  // Remove existing NEXT_PUBLIC_API_URL and NEXT_FRONT_URL and update them with new values
   const updatedEnvContent = envContent
     .split("\n")
-    .filter((line) => !line.startsWith("NEXT_PUBLIC_API_URL="))
+    .filter(
+      (line) =>
+        !line.startsWith("NEXT_PUBLIC_API_URL=") &&
+        !line.startsWith("NEXT_FRONT_URL=")
+    )
     .join("\n");
 
-  const finalEnvContent = `${updatedEnvContent}\nNEXT_PUBLIC_API_URL=${backendUrl}\n`;
+  const finalEnvContent = `${updatedEnvContent}\nNEXT_PUBLIC_API_URL=${backendUrl}\nNEXT_FRONT_URL=${frontendUrl}\n`;
 
   writeFileSync(ENV_FILE_PATH, finalEnvContent, "utf-8");
-  console.log(`✅ Updated .env file with backend URL: ${backendUrl}`);
+  // console.log(`✅ Updated .env file with backend URL: ${backendUrl}`);
+  // console.log(`✅ Updated .env file with frontend URL: ${frontendUrl}`);
 }
 
 // Main function to start ngrok and update .env
 async function startTunnels() {
   try {
     console.log("🚀 Starting ngrok tunnels...");
-    const backendUrl = await ngrok.connect({ configPath: './ngrok.yml', name: 'backend' });
-    const frontendUrl = await ngrok.connect({ configPath: './ngrok.yml', name: 'frontend' });
+    console.log("-----------------------------------");
+    const backendUrl = await ngrok.connect({
+      configPath: "./ngrok.yml",
+      name: "backend",
+    });
+    const frontendUrl = await ngrok.connect({
+      configPath: "./ngrok.yml",
+      name: "frontend",
+    });
 
-    console.log(`✅ Ngrok backend URL: ${backendUrl}`);
-    console.log(`✅ Ngrok frontend URL: ${frontendUrl}`);
+    console.log(`✅ FRONTEND: ${frontendUrl}`);
+    console.log(`✅ BACKEND: ${backendUrl}`);
+    console.log("-----------------------------------");
+    console.log(`Visit frontend ${frontendUrl} for links to all routes.`);
 
-    updateEnvFile(backendUrl);  // Update the backend URL in the .env file
+    updateEnvFile(backendUrl, frontendUrl); // Update both backend and frontend URLs in .env file
   } catch (error) {
     console.error("❌ Error starting ngrok:", error.message);
     process.exit(1);
