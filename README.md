@@ -81,6 +81,7 @@ PS! The exact Ngrok frontend domain is dynamic and regenerated during every star
 
 ### 5.0. Prerequisites:
 
+- **Ngrok account and auth token**
 - **Node.js** (v16+ recommended)
 - **npm** (or **yarn**)
 - **A terminal or command prompt**
@@ -89,13 +90,12 @@ PS! The exact Ngrok frontend domain is dynamic and regenerated during every star
 
 ```bash
 git clone https://gitea.kood.tech/huguesdepingon/racetrack.git
-cd racetrack
 ```
 
 ### 5.2. Install Dependencies:
 
 ```bash
-cd nextjs-front
+cd ./racetrack/nextjs-front
 npm install
 
 cd ../nodejs-back
@@ -108,18 +108,13 @@ The server **will not start** unless the required environment variables are set.
 
 The variables are stored in ./racetrack/nodejs-back/.env file
 
-1. Navigate to the `nodejs-back` directory:
+1. Create a new file named .env in the `nodejs-back` directory:
 
-   ```bash
-   cd ../nodejs-back
-   ```
-2. Create a new file named .env:
+```bash
+touch .env
+```
 
-   ```bash
-   touch .env
-   ```
-
-3. Open the .env file and add the following content:
+2. Open the .env file and add the following content:
 
 ```bash
 PORT=3001
@@ -130,21 +125,35 @@ RECEPTIONIST_KEY=test
 TRACKER_KEY=test
 ```
 
-For the dev environment, we have used filler values of "test" for each variable.
+**PS! For the dev environment, we have used filler values of "test" for each variable.**
 
-### 5.4. Start the Ngrok tunnels:
+### 5.4. Setup the Ngrok token:
+
+- **Step 1.** Create Ngrok acccount on https://dashboard.ngrok.com/signup
+- **Step 2.** Copy auth token from main login page:
+
+  ```bash
+  Example auth token: 2tFp20QciYRBDu8VI8vNUL04DEv_WMLx1giHxPsRsf4vrV5E
+  ```
+
+- **Step 3.** Replace your token with existing token on first line of `./racetrack/nodejs-back/ngrok.yml`
+
+**PS! This is required because of the Ngrok free tier limitations. Thanks for understanding.**
+
+### 5.5. Start the Ngrok tunnels:
 
 ```bash
-cd ../nodejs-back
 node start-tunnels.js
 ```
 
 The URLs for tunnels will be shown on the console.
 
-### 5.5. Start the Frontend (Next.js):
+### 5.6. Start the Frontend (Next.js):
+
+Open separate terminal window and go to `nextjs-front`
 
 ```bash
-cd ../nextjs-front
+cd ./racetrack/nextjs-front
 ```
 
 Build the application
@@ -165,10 +174,12 @@ To start Next.js in **development mode**, use:
 npm run dev
 ```
 
-### 5.6. Start the Backend (Node.js):
+### 5.7. Start the Backend (Node.js):
+
+Open separate terminal window and go to `nodejs-back`
 
 ```bash
-cd ../nodejs-back
+cd ./racetrack/nodejs-back
 ```
 
 To start the server in **production mode** (with a 10-minute timer), use:
