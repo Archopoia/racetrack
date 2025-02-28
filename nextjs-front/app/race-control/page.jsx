@@ -345,6 +345,13 @@ export default function Home() {
         </div>
         <div className={styles.statusList}>
           <p className={styles.p}>
+            {allSessionIds.length > 0 &&
+            sessionId === Math.max(...allSessionIds.map((s) => s.session_id)) &&
+            sessionEndTime !== null
+              ? "❌ No upcoming races ❌"
+              : ""}
+          </p>
+          <p className={styles.p}>
             Session id: {sessionId === "" ? "No upcoming races" : sessionId}
           </p>
           <p className={styles.p}>

@@ -102,7 +102,7 @@ export default function LapLineTracker() {
 
   return (
     <div className={styles.bodyWrapper}>
-       <button
+      <button
         className={styles.logout}
         onClick={() => {
           document.cookie = "token=; path=/; max-age=0;";

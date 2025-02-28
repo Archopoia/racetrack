@@ -71,8 +71,6 @@ export default function FrontDesk() {
   }, []);
 
   useEffect(() => {
-    
-
     // Listen for race session updates from the server.
     socket.on("raceSessionUpdated", (data) => {
       console.log("raceSessionUpdated event received:", data);
