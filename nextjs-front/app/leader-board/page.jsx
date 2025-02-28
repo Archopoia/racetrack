@@ -1,11 +1,9 @@
 "use client";
 
 import { useState, useEffect, useRef } from "react";
-import socket from '../lib/socket';
+import socket from "../lib/socket";
 import styles from "../leader-board/LeaderBoard.module.css";
 import RaceModeFlag from "../components/race-flags/RaceModeFlag.jsx";
-
-
 
 export default function leaderBoard() {
   const [leaderboard, setLeaderboard] = useState([]);
@@ -14,7 +12,6 @@ export default function leaderBoard() {
   const [isFullscreen, setIsFullscreen] = useState(false);
 
   useEffect(() => {
-   
     socket.on("leaderboardUpdate", (data) => {
       console.log("Leaderboard data recieved", data);
       setLeaderboard(data);
@@ -29,7 +26,7 @@ export default function leaderBoard() {
     socket.on("sessionDataUpdate", (data) => {
       console.log("Session data recievied", data);
       if (data.raceMode !== undefined) setRaceMode(data.raceMode);
-      setRemainingTime(data.remainingTime);
+      if (data.remainingTime != undefined) setRemainingTime(data.remainingTime);
     });
 
     return () => {
