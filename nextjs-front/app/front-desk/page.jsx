@@ -92,6 +92,10 @@ export default function FrontDesk() {
     router.push("/login");
   };
 
+  useEffect(() => {
+    document.title = "Front Desk"; // Set the page title dynamically
+  }, []);
+
   return (
     <div className={styles.fdContainer}>
       <div className={styles.header}>

@@ -96,6 +96,10 @@ export default function Login() {
     }
   };
 
+  useEffect(() => {
+    document.title = "Login"; // Set the page title dynamically
+  }, []);
+  
   return (
     <div className={styles.container}>
       <div className={styles.card}>

@@ -90,6 +90,10 @@ export default function raceFlags() {
     };
   }, []);
 
+  useEffect(() => {
+    document.title = "Race Flags"; // Set the page title dynamically
+  }, []);
+
   //   // TEST
   //   useEffect(() => {
   //     console.log("----------------------------------");

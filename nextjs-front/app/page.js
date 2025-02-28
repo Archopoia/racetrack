@@ -1,8 +1,6 @@
 export default function Home() {
   return (
     <>
-      <h1>Yay, Next.js is running!</h1>
-
       <h2>Ngrok:</h2>
 
       <p>

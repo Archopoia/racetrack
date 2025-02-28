@@ -61,6 +61,10 @@ export default function leaderBoard(){
             document.removeEventListener("fullscreenchange", handleFullscreenChange);
         };
     }, []);
+
+    useEffect(() => {
+        document.title = "Race Countdown"; // Set the page title dynamically
+      }, []);
     
     return (
         

@@ -70,6 +70,10 @@ export default function NextRacePage() {
     setShowBanner(shouldShowBanner);
   }, [sessions]);
 
+  useEffect(() => {
+    document.title = "Next Race"; // Set the page title dynamically
+  }, []);
+
   // Full screen button functionality.
   const goFullScreen = () => {
     if (document.documentElement.requestFullscreen) {

@@ -295,6 +295,10 @@ export default function Home() {
     console.log(driver.driver_last_name);
   });
 
+  useEffect(() => {
+    document.title = "Race Control"; // Set the page title dynamically
+  }, []);
+
   return (
     <div className={styles.bodyWrapper}>
       <div className={styles.head}>
