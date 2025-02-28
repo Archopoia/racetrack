@@ -1,6 +1,6 @@
 'use client';
 
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import { useRouter } from "next/navigation";
 import { io } from "socket.io-client";
 import styles from "./Login.module.css";
@@ -24,6 +24,12 @@ export default function Login() {
   const [socket, setSocket] = useState(null);
   const [userRole, setUserRole] = useState(null);
   const router = useRouter();
+
+  // Clear any existing authentication tokens on load so that the user is always prompted to log in.
+  useEffect(() => {
+    localStorage.removeItem("token");
+    document.cookie = "token=; path=/; max-age=0";
+  }, []);
 
   const handleLogin = async (e) => {
     e.preventDefault();

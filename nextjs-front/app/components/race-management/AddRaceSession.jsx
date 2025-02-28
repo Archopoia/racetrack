@@ -11,6 +11,10 @@ export default function AddRaceSession() {
 
   // Add a new driver
   const addDriver = () => {
+    if (drivers.length >= 8) {
+      alert('Maximum 8 drivers are already added.');
+      return;
+    }
     if (!driverName.trim()) {
       alert('Driver name cannot be empty 😠');
       return;
@@ -108,10 +112,20 @@ export default function AddRaceSession() {
             className={styles.inputField}
             placeholder="Enter driver name"
           />
-          <button type="button" className={styles.addBtn} onClick={addDriver}>
+          <button
+            type="button"
+            className={styles.addBtn}
+            onClick={addDriver}
+            disabled={drivers.length >= 8}
+          >
             ➕ Add Driver
           </button>
         </div>
+        {drivers.length >= 8 && (
+          <p style={{ color: 'red', fontSize: '0.9em' }}>
+            Maximum 8 drivers have been added. All cars are assigned.
+          </p>
+        )}
         <ul className={styles.driverList}>
           {drivers.map((d, index) => (
             <li key={index}>
