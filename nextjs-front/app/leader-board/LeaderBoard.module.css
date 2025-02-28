@@ -9,7 +9,7 @@
   flex-direction: column;
   align-items: top;
   justify-content: flex-start;
-  height: 100vh;
+  min-height: 100vh;
   padding: 50px; /* Ensure content has space around it */
   width: 100%;
   max-width: 1200px; /* Prevent the table from stretching too wide */
