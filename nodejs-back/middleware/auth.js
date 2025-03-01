@@ -1,25 +1,33 @@
 import jwt from "jsonwebtoken";
 
-export default async function authMiddleware(req, res, next) {
-  // Retrieve the token from cookies or from the Authorization header (as a Bearer token)
-  const token = req.cookies.token || req.headers.authorization?.split(" ")[1];
+export default function authMiddleware(allowedRoles = []) {
+  return async (req, res, next) => {
+    // ✅ Retrieve token from Authorization header 
+    const authHeader = req.headers.authorization;
+    const token = authHeader && authHeader.startsWith("Bearer ") ? authHeader.split(" ")[1] : null;
 
-  if (!token) {
-    // Enforce a 500ms delay for missing tokens
-    await new Promise(resolve => setTimeout(resolve, 500));
-    return res.status(401).json({ message: "No token provided" });
-  }
-
-  try {
-    const decoded = jwt.verify(token, process.env.JWT_SECRET);
-    req.user = decoded;
-    return next();
-  } catch (err) {
-    // Enforce a 500ms delay for error cases as well
-    await new Promise(resolve => setTimeout(resolve, 500));
-    if (err.name === "TokenExpiredError") {
-      return res.status(401).json({ message: "Token expired" });
+    if (!token) {
+      await new Promise(resolve => setTimeout(resolve, 500)); // Enforce a delay
+      return res.status(401).json({ message: "No token provided" });
     }
-    return res.status(401).json({ message: "Invalid token" });
-  }
+
+    try {
+      const decoded = jwt.verify(token, process.env.JWT_SECRET);
+      req.user = decoded;
+
+      // ✅ Role-based authorization check
+      if (allowedRoles.length > 0 && !allowedRoles.includes(decoded.role)) {
+        await new Promise(resolve => setTimeout(resolve, 500)); // Enforce delay for security
+        return res.status(403).json({ message: "Access denied. Unauthorized role." });
+      }
+
+      return next();
+    } catch (err) {
+      await new Promise(resolve => setTimeout(resolve, 500)); // Delay on error cases
+      if (err.name === "TokenExpiredError") {
+        return res.status(401).json({ message: "Token expired" });
+      }
+      return res.status(401).json({ message: "Invalid token" });
+    }
+  };
 }

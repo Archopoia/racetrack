@@ -27,63 +27,56 @@ export default function Login() {
 
   // Clear any existing authentication tokens on load so that the user is always prompted to log in.
   useEffect(() => {
-    localStorage.removeItem("token");
+    sessionStorage.removeItem("token");
     document.cookie = "token=; path=/; max-age=0";
   }, []);
 
   const handleLogin = async (e) => {
     e.preventDefault();
     setError("");
-
-    // Ensure a role is selected.
+  
     if (!role) {
       setError("Please select a role.");
       return;
     }
-
-    // Define the login endpoint.
+  
     const endpoint = `${process.env.NEXT_PUBLIC_API_URL}/auth/login`;
     const bodyPayload = { role, key };
-
+  
     try {
-      // Send login request.
       const res = await fetch(endpoint, {
         method: "POST",
         headers: {
           "Content-Type": "application/json",
         },
         body: JSON.stringify(bodyPayload),
-        credentials: "include",
       });
-
+  
       if (!res.ok) {
-        // If login fails, clear the key input and show the error message.
         const data = await res.json();
         setError(data.message || "Invalid access key");
         setKey(""); // Clear incorrect key
         return;
       }
-
-      // On success, get the token.
+  
       const data = await res.json();
-      // Store token in cookie and localStorage.
-      document.cookie = `token=${data.token}; path=/; Secure; SameSite=Strict`;
-      localStorage.setItem("token", data.token);
-
-      // Establish a Socket.IO connection using the token.
+      
+      // ✅ Store token in localStorage instead of cookies
+      sessionStorage.setItem("token", data.token);
+  
+      // ✅ Establish a Socket.IO connection using the token
       const socketConnection = io(process.env.NEXT_PUBLIC_API_URL, {
         auth: { token: data.token },
       });
       setSocket(socketConnection);
-
-      // Define redirection paths based on role.
+  
+      // ✅ Define redirection paths based on role
       const redirects = {
         receptionist: "/front-desk",
         security: "/race-control",
         tracker: "/lap-line-tracker",
       };
-
-      // Redirect to the appropriate page.
+  
       if (data.success) {
         setUserRole(data.role);
         window.location.href = redirects[data.role];

@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect } from "react";
+import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import AddRaceSession from "../components/race-management/AddRaceSession";
 import RacesList from "../components/race-management/RacesList";
@@ -19,17 +19,13 @@ import styles from "./FrontDesk.module.css";
  */
 export default function FrontDesk() {
   const router = useRouter();
-  // Get authentication token from cookies
+  const [isAuthenticated, setIsAuthenticated] = useState(false);
+  const [isLoading, setIsLoading] = useState(true);
+
+  // Get authentication token from session storage
+
   const getToken = () => {
-    const localToken = localStorage.getItem("token");
-    if (localToken) return localToken;
-
-    const cookieToken = document.cookie
-      .split("; ")
-      .find((row) => row.startsWith("token="))
-      ?.split("=")[1];
-
-    return cookieToken || null;
+    return sessionStorage.getItem("token");
   };
 
   // Ensure auth before connecting to the socket
@@ -54,11 +50,20 @@ export default function FrontDesk() {
     }
     console.log("User authenticated:", payload.role);
 
+    if (payload.role !== "receptionist") {
+      console.warn("Unauthorized role, redirecting to login.");
+      router.push("/login");
+      return;
+    }
+
     if (payload.exp * 1000 < Date.now()) {
       console.warn("Token expired, redirecting to login.");
       router.push("/login");
       return;
     }
+
+    setIsAuthenticated(true);
+    setIsLoading(false); //  Hide loading once authenticated
 
     socket.auth = { token };
     if (!socket.connected) {
@@ -69,6 +74,18 @@ export default function FrontDesk() {
       socket.disconnect();
     };
   }, []);
+
+  useEffect(() => {
+    if (isAuthenticated) {
+      socket.on("raceSessionUpdated", (data) => {
+        console.log("raceSessionUpdated event received:", data);
+      });
+
+      return () => {
+        socket.off("raceSessionUpdated");
+      };
+    }
+  }, [isAuthenticated]);
 
   useEffect(() => {
     // Listen for race session updates from the server.
@@ -84,15 +101,22 @@ export default function FrontDesk() {
 
   // Logout function clears authentication tokens and disconnects the socket.
   const handleLogout = () => {
-    document.cookie = "token=; path=/; max-age=0;";
-    localStorage.removeItem("token");
+    sessionStorage.removeItem("token");
     socket.disconnect();
     router.push("/login");
   };
 
   useEffect(() => {
-    document.title = "Front Desk"; // Set the page title dynamically
+    document.title = "Front Desk";
   }, []);
+
+  if (isLoading) {
+    return <div className={styles.loading}>Checking authentication...</div>;
+  }
+
+  if (!isAuthenticated) {
+    return null; // Prevents flash of UI before redirect
+  }
 
   return (
     <div className={styles.fdContainer}>

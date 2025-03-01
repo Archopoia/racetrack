@@ -6,10 +6,10 @@ import { create } from 'zustand';
 // Use environment variable to set the URL
 const URL = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:3001';
 
-// Try to get token from localStorage (this code runs on the client)
+// Try to get token from localStorage
 let token = null;
 if (typeof window !== 'undefined') {
-  token = localStorage.getItem("token");
+  token = sessionStorage.getItem("token");
 }
 
 // If no token exists, assume a public connection for specific pages
@@ -18,13 +18,13 @@ const path = typeof window !== "undefined" ? window.location.pathname : "";
 // Define public routes based on the current URL
 const publicRoutes = {
   "/next-race": "next-race",
-  "/leader-board": "leaderboard",
+  "/leader-board": "leader-board",
   "/race-flags": "race-flags",
   "/race-countdown": "race-countdown",
 };
 
 // Determine the appropriate query parameter for the WebSocket connection
-const query = token ? {} : { route: publicRoutes[path] || "default" };
+const query = token ? {} : { route: publicRoutes[path] ? publicRoutes[path] : null };
 
 const isAuthenticated = !!token;
 

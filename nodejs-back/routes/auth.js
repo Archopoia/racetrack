@@ -20,14 +20,8 @@ const generateToken = (role, expiresIn = "8h") => {
 };
 
 // Function to handle token response
-const sendTokenResponse = (res, role, token, maxAge) => {
-  res.cookie("token", token, {
-    httpOnly: true,
-    secure: process.env.NODE_ENV === "production",
-    sameSite: "strict",
-    maxAge,
-  });
-  return res.json({ success: true, role, token });
+const sendTokenResponse = (res, role, token) => {
+  return res.json({ success: true, role, token }); // Send token only (no cookie)
 };
 
 // Function to handle invalid credentials
@@ -38,17 +32,12 @@ const handleInvalidCredentials = async (res, message) => {
 
 /**
  * Unified login endpoint.
- *
- * Supports two modes:
- * 1. Role & key based login (expects { role, key } in the request body).
- * 2. Username & password login (placeholder logic) if { username, password } are provided.
  */
 router.post("/login", async (req, res) => {
   const { role, key, username, password } = req.body;
 
   // If username/password are provided, use placeholder login (for non-role users)
   if (username && password) {
-    // Placeholder credential check – replace with your own logic if needed
     if (username === "your_username" && password === "your_password") {
       const token = generateToken("user", "1h");
       return sendTokenResponse(res, "user", token, 1 * 60 * 60 * 1000); // 1 hour
@@ -57,17 +46,15 @@ router.post("/login", async (req, res) => {
     }
   }
 
-  // Role & key based login: ensure role is provided
+  // Role & key based login
   if (!role) {
     return res.status(400).json({ message: "Role is required" });
   }
 
-  // For all roles, if the provided key does not match, delay 500ms then return error
   if (!users[role] || key !== users[role]) {
     return handleInvalidCredentials(res, "Invalid access key");
   }
 
-  // Generate and send the token
   const token = generateToken(role);
   return sendTokenResponse(res, role, token, 8 * 60 * 60 * 1000); // 8 hours
 });
@@ -76,13 +63,12 @@ router.post("/login", async (req, res) => {
  * Check endpoint to verify token validity.
  * Uses the authMiddleware to ensure the token is valid.
  */
-router.get("/check", authMiddleware, (req, res) => {
+router.get("/check", authMiddleware(), (req, res) => {
   return res.json({ success: true, user: req.user });
 });
 
 /**
  * Logout endpoint.
- * Clears the authentication token cookie.
  */
 router.post("/logout", (req, res) => {
   res.clearCookie("token", {
@@ -91,6 +77,25 @@ router.post("/logout", (req, res) => {
     sameSite: "strict",
   });
   return res.status(200).json({ message: "Logged out successfully" });
+});
+
+/**
+ * Protected routes with role-based access control
+ */
+
+// 🔹 Receptionist can access Front Desk
+router.get("/front-desk", authMiddleware(["receptionist"]), (req, res) => {
+  res.json({ message: "Welcome! You have access to the front desk interface." });
+});
+
+// 🔹 Only Security can access Security Dashboard
+router.get("/security-dashboard", authMiddleware(["security"]), (req, res) => {
+  res.json({ message: "Welcome, Security! You have access to the dashboard." });
+});
+
+// 🔹 Only Trackers can access the Tracker Panel
+router.get("/tracker-panel", authMiddleware(["tracker"]), (req, res) => {
+  res.json({ message: "Welcome, Tracker! You can access the tracker panel." });
 });
 
 export default router;

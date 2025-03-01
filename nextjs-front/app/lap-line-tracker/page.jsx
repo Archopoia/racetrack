@@ -11,19 +11,13 @@ export default function LapLineTracker() {
   const [sessionId, setSessionId] = useState(0);
   const [raceStatus, setRaceStatus] = useState("Waiting");
   const router = useRouter();
+  const [isAuthenticated, setIsAuthenticated] = useState(false);
+  const [isLoading, setIsLoading] = useState(true);
 
-  // Get authentication token from cookies
+  // Get authentication token from session storage
   const getToken = () => {
-    const localToken = localStorage.getItem("token");
-    if (localToken) return localToken;
-
-    const cookieToken = document.cookie
-      .split("; ")
-      .find((row) => row.startsWith("token="))
-      ?.split("=")[1];
-
-    return cookieToken || null;
-  };
+    return sessionStorage.getItem("token");
+};
 
   // Ensure auth before connecting to the socket
   useEffect(() => {
@@ -47,11 +41,20 @@ export default function LapLineTracker() {
     }
     console.log("User authenticated:", payload.role);
 
+    if (payload.role !== "tracker") {
+      console.warn("Unauthorized role, redirecting to login.");
+      router.push("/login");
+      return;
+    }
+
     if (payload.exp * 1000 < Date.now()) {
       console.warn("Token expired, redirecting to login.");
       router.push("/login");
       return;
     }
+
+    setIsAuthenticated(true);
+    setIsLoading(false); //  Hide loading once authenticated
 
     socket.auth = { token };
     if (!socket.connected) {
@@ -62,6 +65,18 @@ export default function LapLineTracker() {
       socket.disconnect();
     };
   }, []);
+
+  useEffect(() => {
+    if (isAuthenticated) {
+      socket.on("raceSessionUpdated", (data) => {
+        console.log("raceSessionUpdated event received:", data);
+      });
+
+      return () => {
+        socket.off("raceSessionUpdated");
+      };
+    }
+  }, [isAuthenticated]);
 
   useEffect(() => {
     socket.emit("getRaceUpdate");
@@ -97,16 +112,23 @@ export default function LapLineTracker() {
   };
 
   useEffect(() => {
-    document.title = "Lap-Line Observer"; // Set the page title dynamically
+    document.title = "Lap-Line Observer"; 
   }, []);
+
+  if (isLoading) {
+    return <div className={styles.loading}>Checking authentication...</div>;
+  }
+
+  if (!isAuthenticated) {
+    return null; // Prevents flash of UI before redirect
+  }
 
   return (
     <div className={styles.bodyWrapper}>
       <button
         className={styles.logout}
         onClick={() => {
-          document.cookie = "token=; path=/; max-age=0;";
-          localStorage.removeItem("token");
+          sessionStorage.removeItem("token");
           socket.disconnect();
           router.push("/login");
         }}

@@ -193,18 +193,12 @@ function startTimer(sessionId, raceStartTime, raceDuration) {
 io.use((socket, next) => {
   const route = socket.handshake.query.route;
 
-  // For public routes like leaderboard, race flags, and countdown, accept the connection without a token.
-  // if (
-  //   route === "leaderboard" ||
-  //   route === "race-flags" ||
-  //   route === "race-countdown"
-  // ) {
-  //   console.log(
-  //     "✔️ WebSocket connection accepted without token (public route)."
-  //   );
-  //   return next();
-  // }
-
+ // ✅ Allow public routes without authentication
+ const publicRoutes = ["next-race", "leader-board", "race-flags", "race-countdown"];
+ if (publicRoutes.includes(route)) {
+   console.log(`🔓 Public WebSocket connection allowed for route: ${route}`);
+   return next(); // Skip token validation
+ }
   // For private routes, extract the token from auth data or cookies.
   const token =
     socket.handshake.auth?.token ||
